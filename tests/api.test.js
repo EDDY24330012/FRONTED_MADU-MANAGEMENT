@@ -17,7 +17,7 @@ test('el acceso conserva el contrato y el cierre tolera un token ya revocado', a
   })
 
   const sesion = await signIn('Operador', 'prueba')
-  assert.deepEqual(sesion, { token: 'token-de-prueba', nombre: 'Operador' })
+  assert.deepEqual(sesion, { token: 'token-de-prueba', nombre: 'Operador', rol: null })
   await signOut(sesion.token)
   assert.equal(fetch.mock.callCount(), 2)
 })

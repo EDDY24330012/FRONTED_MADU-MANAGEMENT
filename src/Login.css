@@ -186,3 +186,21 @@
     display: none;
   }
 }
+
+.registro-usuario .login-control select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.registro-usuario > .session-logout {
+  margin-top: 16px;
+}
+
+.registro-usuario code {
+  overflow-wrap: anywhere;
+}
