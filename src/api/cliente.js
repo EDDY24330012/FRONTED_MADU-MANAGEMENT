@@ -12,7 +12,7 @@ export class ErrorApi extends Error {
 
 export async function solicitar(
   ruta,
-  { metodo = 'GET', token, datos, signal, mensajeError = 'No se pudo completar la solicitud.' } = {},
+  { metodo = 'GET', token, datos, signal, incluirMetadatos = false, mensajeError = 'No se pudo completar la solicitud.' } = {},
 ) {
   const headers = { Accept: 'application/json' }
   if (token) headers.Authorization = `Bearer ${token}`
@@ -39,7 +39,7 @@ export async function solicitar(
   })
 
   if (!respuesta.ok || json?.success !== true) {
-    const errores = json?.data?.errors ?? {}
+    const errores = json?.data?.errors ?? json?.errors ?? {}
     const mensajeCampo = Object.values(errores).flat().find((valor) => typeof valor === 'string')
 
     throw new ErrorApi(mensajeCampo || json?.message || mensajeError, {
@@ -49,5 +49,5 @@ export async function solicitar(
     })
   }
 
-  return json.data
+  return incluirMetadatos ? { data: json.data, meta: json.meta } : json.data
 }

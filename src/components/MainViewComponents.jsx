@@ -26,13 +26,12 @@ export function PageIntro({ eyebrow, title, description, actions }) {
   )
 }
 
-export function SearchField({ placeholder }) {
+export function SearchField({ placeholder, value, onChange }) {
   return (
     <label className="main-search">
       <Search size={16} aria-hidden="true" />
       <span className="sr-only">Buscar</span>
-      <input type="search" placeholder={placeholder} />
-      <kbd>⌘ K</kbd>
+      <input type="search" placeholder={placeholder} value={value} onChange={(event) => onChange(event.target.value)} />
     </label>
   )
 }
@@ -45,6 +44,18 @@ export function SectionTitle({ title, detail, action }) {
         {detail && <p>{detail}</p>}
       </div>
       {action}
+    </div>
+  )
+}
+
+export function ApiStatus({ result }) {
+  if (result.loading) return <p className="main-table-footer" role="status">Cargando…</p>
+  if (!result.error) return null
+
+  return (
+    <div className="main-table-footer">
+      <p className="session-error" role="alert">{result.error.message}</p>
+      <button className="main-button subtle" type="button" onClick={result.reload}>Reintentar</button>
     </div>
   )
 }

@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { LogOut } from 'lucide-react'
 import Login from './Login.jsx'
 import RegistroUsuario from './RegistroUsuario.jsx'
 import { signOut } from './api/auth.js'
+import { crearApiInventario } from './api/inventario.js'
+import AuditView from './views/AuditView.jsx'
 import CatalogView from './views/CatalogView.jsx'
 import DashboardView from './views/DashboardView.jsx'
 import InventoryMovements from './views/MovementsView.jsx'
@@ -20,6 +22,9 @@ function App() {
   const [registro, setRegistro] = useState(false)
   const [logoutPending, setLogoutPending] = useState(false)
   const [logoutError, setLogoutError] = useState('')
+
+  const token = session?.token
+  const api = useMemo(() => token ? crearApiInventario(token) : null, [token])
 
   async function handleLogout() {
     setLogoutPending(true)
@@ -44,13 +49,15 @@ function App() {
     return <RegistroUsuario token={session.token} onClose={() => setRegistro(false)} />
   }
 
-  const viewProps = {
+  const isAdmin = session.rol === 'administrador'
+  const shellProps = {
+    isAdmin,
     onNavigate: setActiveView,
     profileName: session.nombre,
     sessionError: logoutError,
     topbarActions: (
       <>
-        {session.rol === 'administrador' && (
+        {isAdmin && (
           <button className="session-logout" type="button" onClick={() => setRegistro(true)}>Registrar usuario</button>
         )}
         <button className="session-logout" type="button" onClick={handleLogout} disabled={logoutPending}>
@@ -61,14 +68,19 @@ function App() {
     ),
   }
 
+  const viewProps = { ...shellProps, api }
   const views = new Map([
     ['Panel principal', <DashboardView {...viewProps} />],
     ['Catálogo de productos', <CatalogView {...viewProps} />],
     [initialView, <InventoryMovements {...viewProps} />],
     ['Órdenes de compra/Proveedores', <PurchaseOrdersView {...viewProps} />],
-    ['Usuarios y permisos', <UsersView {...viewProps} />],
     ['Configuración', <SettingsView {...viewProps} />],
   ])
+
+  if (isAdmin) {
+    views.set('Usuarios y permisos', <UsersView {...viewProps} onRegister={() => setRegistro(true)} />)
+    views.set('Reportes y Auditoría', <AuditView {...viewProps} />)
+  }
 
   return views.get(activeView) ?? views.get('Panel principal')
 }

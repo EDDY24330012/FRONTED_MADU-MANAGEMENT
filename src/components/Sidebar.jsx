@@ -5,11 +5,12 @@ const navItems = [
   { label: 'Catálogo de productos', icon: Package },
   { label: 'Registro de movimientos', icon: ArrowLeftRight },
   { label: 'Órdenes de compra/Proveedores', icon: ClipboardList },
-  { label: 'Reportes y Auditoría', icon: Activity },
 ]
 
-export default function Sidebar({ activeItem = 'Registro de movimientos', onNavigate, profileName }) {
+export default function Sidebar({ activeItem = 'Registro de movimientos', onNavigate, profileName, isAdmin }) {
   const initials = profileName.trim().split(/\s+/).slice(0, 2).map((name) => name[0]).join('').toUpperCase()
+
+  const visibleItems = isAdmin ? [...navItems, { label: 'Reportes y Auditoría', icon: Activity }] : navItems
 
   return (
     <aside className="sidebar">
@@ -20,7 +21,7 @@ export default function Sidebar({ activeItem = 'Registro de movimientos', onNavi
 
       <div className="workspace-label">OPERACIÓN</div>
       <nav className="side-nav" aria-label="Navegación principal">
-        {navItems.map(({ label, icon: Icon }) => {
+        {visibleItems.map(({ label, icon: Icon }) => {
           const active = label === activeItem
           return (
             <button className={`nav-item${active ? ' active' : ''}`} key={label} type="button" onClick={() => onNavigate?.(label)}>
@@ -34,7 +35,7 @@ export default function Sidebar({ activeItem = 'Registro de movimientos', onNavi
 
       <div className="workspace-label management-label">ADMINISTRACIÓN</div>
       <nav className="side-nav" aria-label="Administración">
-        <button className={`nav-item${activeItem === 'Usuarios y permisos' ? ' active' : ''}`} type="button" onClick={() => onNavigate?.('Usuarios y permisos')}><ShieldCheck size={17} strokeWidth={1.8} /><span>Usuarios y permisos</span></button>
+        {isAdmin && <button className={`nav-item${activeItem === 'Usuarios y permisos' ? ' active' : ''}`} type="button" onClick={() => onNavigate?.('Usuarios y permisos')}><ShieldCheck size={17} strokeWidth={1.8} /><span>Usuarios y permisos</span></button>}
         <button className={`nav-item${activeItem === 'Configuración' ? ' active' : ''}`} type="button" onClick={() => onNavigate?.('Configuración')}><Settings2 size={17} strokeWidth={1.8} /><span>Configuración</span></button>
       </nav>
 

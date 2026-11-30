@@ -46,3 +46,7 @@ export function filtrarMovimientos(
     return coincide(termino, [folio, producto, usuario, motivo, referencia])
   })
 }
+
+export function coincideBusqueda(busqueda, ...valores) {
+  return coincide(normalizar(busqueda), valores)
+}

@@ -2046,3 +2046,23 @@ h2 {
     margin-top: 15px;
   }
 }
+
+.category-form fieldset,
+.movement-fields {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.main-form-field select {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.5rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: inherit;
+}

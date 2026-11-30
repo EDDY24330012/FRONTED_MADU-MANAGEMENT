@@ -48,3 +48,27 @@ test('los errores de validación conservan el código HTTP y los mensajes por ca
       && error.message === 'Saldo insuficiente.' && error.errores.cantidad[0] === error.message,
   )
 })
+
+test('la auditoría conserva la paginación y el token de administrador', async (t) => {
+  const meta = { current_page: 2, last_page: 3, total: 40 }
+  const data = [{ id: 16, operacion: 'actualizar' }]
+  t.mock.method(globalThis, 'fetch', async (url, opciones) => {
+    assert.equal(url, '/api/auditorias?page=2')
+    assert.equal(opciones.headers.Authorization, 'Bearer token-de-prueba')
+    return Response.json({ success: true, data, meta })
+  })
+
+  assert.deepEqual(await crearApiInventario('token-de-prueba').auditorias(2), { data, meta })
+})
+
+test('los formularios muestran errores de validación devueltos en la raíz', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => Response.json({
+    message: 'The given data was invalid.',
+    errors: { rfc: ['El RFC ya está registrado.'] },
+  }, { status: 422 }))
+
+  await assert.rejects(
+    crearApiInventario('token-de-prueba').proveedores.crear({ rfc: 'ABCD001201AB1' }),
+    (error) => error instanceof ErrorApi && error.status === 422 && error.message === 'El RFC ya está registrado.',
+  )
+})

@@ -1,50 +1,67 @@
-import { Activity, ArrowDownToLine, ArrowUpFromLine, ArrowUpRight, AlertTriangle, ChevronRight, MoreHorizontal, Package, Truck } from 'lucide-react'
+import { useCallback } from 'react'
+import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, Package } from 'lucide-react'
+import { ApiStatus, Metric, PageIntro, SectionTitle } from '../components/MainViewComponents.jsx'
+import { useApiData } from '../hooks/useApiData.js'
+import { filtrarProductos } from '../inventario/filtros.js'
 import ViewShell from './ViewShell.jsx'
-import { Metric, PageIntro, SectionTitle } from '../components/MainViewComponents.jsx'
 import './DashboardView.css'
 
-const stockAlerts = [
-  { sku: 'ABR-ACE-092', name: 'Aceite Vegetal Puro 1L (Caja 12pz)', category: 'Abarrotes Secos', current: '18 cjas', minimum: '120 cjas', deficit: '-85%' },
-  { sku: 'LAC-LECH-014', name: 'Leche Entera Tetra 1L (Caja 12pz)', category: 'Lácteos y Derivados', current: '42 cjas', minimum: '250 cjas', deficit: '-83%' },
-  { sku: 'GRA-ARR-50K', name: 'Arroz Súper Extra Bulto 50Kg', category: 'Granos y Semillas', current: '8 bultos', minimum: '40 bultos', deficit: '-80%' },
-  { sku: 'BEB-REF-355', name: 'Refresco Cola Lata 355ml (Charola 24)', category: 'Bebidas y Líquidos', current: '35 charolas', minimum: '150 charolas', deficit: 'Crítico' },
-  { sku: 'LIM-DET-10K', name: 'Detergente Multiusos Polvo 10Kg', category: 'Cuidado del Hogar', current: '12 sacos', minimum: '60 sacos', deficit: '-80%' },
-]
+export default function DashboardView({ api, ...shellProps }) {
+  const load = useCallback(async (signal) => {
+    const [productos, movimientos] = await Promise.all([api.productos.listar(signal), api.movimientos.listar(signal)])
+    return { productos, movimientos }
+  }, [api])
+  const result = useApiData(load)
+  const { productos = [], movimientos = [] } = result.data ?? {}
+  const activos = filtrarProductos(productos, { soloActivos: true })
+  const alertas = filtrarProductos(activos, { stock: 'bajo' })
+  const fechaLocal = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Mexico_City' })
+  const hoy = fechaLocal.format(new Date())
+  const movimientosHoy = movimientos.filter(({ fecha }) => {
+    if (!fecha) return false
+    const instante = new Date(`${fecha.replace(' ', 'T')}Z`)
+    return Number.isFinite(instante.getTime()) && fechaLocal.format(instante) === hoy
+  })
 
-const movements = [
-  { type: 'ENTRADA', id: 'MOV-2024-0891', time: 'Hace 4 min', name: 'Frijol Negro San Luis 1Kg', sku: 'GRA-FRJ-008', amount: '+180 Cajas (1,800 pzs)' },
-  { type: 'SALIDA', id: 'MOV-2024-0890', time: 'Hace 18 min', name: 'Azúcar Estándar Bulto 50Kg', sku: 'ABR-AZU-050', amount: '−45 Bultos (Tarima 2)' },
-  { type: 'AJUSTE MERMA', id: 'MOV-2024-0889', time: 'Hace 42 min', name: 'Mayonesa Clásica Frasco 900g', sku: 'ABR-MAY-900', amount: '−4 Piezas rotas' },
-  { type: 'SALIDA', id: 'MOV-2024-0888', time: 'Hace 1h 05m', name: 'Atún en Agua Lata 140g (Caja 48)', sku: 'ABR-ATU-140', amount: '−60 Cajas (2,880 pzs)' },
-]
-
-function InventoryDashboardMain() {
   return (
-    <>
-      <PageIntro eyebrow="VIERNES, 25 DE SEPTIEMBRE DE 2026" title="Bienvenido, Ing. Roberto Garza" description="ADMINISTRADOR GENERAL" actions={<><span className="main-location">Almacén Joyas <span>·</span> Torreón</span><button className="main-button subtle" type="button"><ArrowDownToLine size={15} />Nueva Entrada</button><button className="main-button primary" type="button"><ArrowUpFromLine size={15} />Nueva Salida</button></>} />
-      <div className="warehouse-status"><div><span className="warehouse-dot" />Capacidad de almacén <strong>78% ocupado</strong></div><div className="capacity-track"><span /></div></div>
-      <section className="main-metrics-grid" aria-label="Indicadores del día">
-        <Metric icon={Package} label="PRODUCTOS ACTIVOS" value="1,542" detail="Catálogo central mayorista" />
-        <Metric icon={AlertTriangle} label="STOCK CRÍTICO" value="24" detail="Acción inmediata requerida" tone="danger" />
-        <Metric icon={ArrowDownToLine} label="ENTRADAS HOY" value="14" detail="Órdenes de entrada" tone="green" />
-        <Metric icon={Truck} label="SALIDAS HOY" value="38" detail="Despachos a ruta" tone="blue" />
-      </section>
-      <section className="dashboard-lower-grid">
-        <article className="main-surface dashboard-alerts">
-          <SectionTitle title="Alertas de Stock Inmediatas" detail="24 críticos · Reabastecimiento sugerido" action={<button className="main-link-button" type="button">Ver todas <ArrowUpRight size={14} /></button>} />
-          <div className="main-table-wrap"><table className="main-table"><thead><tr><th>Código SKU</th><th>Producto / categoría</th><th>Saldo actual</th><th>Mínimo</th><th>Estado</th></tr></thead><tbody>{stockAlerts.map((item) => <tr key={item.sku}><td><code>{item.sku}</code></td><td><strong>{item.name}</strong><small>{item.category}</small></td><td>{item.current}</td><td>{item.minimum}</td><td><span className={`state-pill ${item.deficit === 'Crítico' ? 'critical' : 'critical'}`}>{item.deficit}</span></td></tr>)}</tbody></table></div>
-          <div className="main-table-footer">Mostrando 5 de 24 productos con orden de reabastecimiento sugerida.</div>
-        </article>
-        <article className="main-surface movement-panel">
-          <SectionTitle title="Últimos Movimientos" detail="Actividad reciente de almacén" action={<button className="icon-action" type="button" aria-label="Más opciones"><MoreHorizontal size={18} /></button>} />
-          <div className="movement-list">{movements.map((movement) => <article className="movement-item" key={movement.id}><span className={`movement-symbol ${movement.type === 'ENTRADA' ? 'incoming' : movement.type === 'SALIDA' ? 'outgoing' : 'adjustment'}`}>{movement.type === 'ENTRADA' ? <ArrowDownToLine size={16} /> : movement.type === 'SALIDA' ? <ArrowUpFromLine size={16} /> : <Activity size={16} />}</span><div className="movement-info"><div className="movement-meta"><span>{movement.type}</span><code>{movement.id}</code><time>{movement.time}</time></div><strong>{movement.name}</strong><small>SKU: {movement.sku}</small></div><b className={movement.type === 'ENTRADA' ? 'positive' : 'negative'}>{movement.amount}</b></article>)}</div>
-          <button className="main-link-button history-link" type="button">Ver registro histórico de auditoría <ChevronRight size={15} /></button>
-        </article>
-      </section>
-    </>
+    <ViewShell {...shellProps} activeItem="Panel principal" title="Panel Principal">
+      <PageIntro title={`Bienvenido, ${shellProps.profileName}`} description="Resumen de inventario" />
+      <ApiStatus result={result} />
+      {result.data && <>
+        <section className="main-metrics-grid" aria-label="Indicadores del día">
+          <Metric icon={Package} label="PRODUCTOS ACTIVOS" value={activos.length} detail="Catálogo de productos" />
+          <Metric icon={AlertTriangle} label="STOCK BAJO" value={alertas.length} detail="En el mínimo o por debajo" tone="danger" />
+          <Metric icon={ArrowDownToLine} label="ENTRADAS HOY" value={movimientosHoy.filter(({ tipo }) => tipo === 'entrada').length} detail="Movimientos registrados" tone="green" />
+          <Metric icon={ArrowUpFromLine} label="SALIDAS HOY" value={movimientosHoy.filter(({ tipo }) => tipo === 'salida').length} detail="Movimientos registrados" tone="blue" />
+        </section>
+        <section className="dashboard-lower-grid">
+          <article className="main-surface dashboard-alerts">
+            <SectionTitle title="Alertas de stock" detail={`${alertas.length} productos`} action={<button className="main-link-button" type="button" onClick={() => shellProps.onNavigate('Catálogo de productos')}>Abrir catálogo</button>} />
+            <div className="main-table-wrap">
+              <table className="main-table">
+                <thead><tr><th>SKU</th><th>Producto</th><th>Saldo</th><th>Mínimo</th></tr></thead>
+                <tbody>{alertas.slice(0, 5).map((item) => (
+                  <tr key={item.id}><td><code>{item.coding}</code></td><td><strong>{item.nombre}</strong><small>{item.categoria}</small></td><td>{item.saldo_actual} {item.unidad}</td><td>{item.stock_min} {item.unidad}</td></tr>
+                ))}</tbody>
+              </table>
+            </div>
+            {!alertas.length && <p className="main-table-footer">Sin alertas de stock.</p>}
+          </article>
+          <article className="main-surface movement-panel">
+            <SectionTitle title="Últimos movimientos" action={<button className="main-link-button" type="button" onClick={() => shellProps.onNavigate('Registro de movimientos')}>Abrir movimientos</button>} />
+            {movimientos.length ? (
+              <div className="main-table-wrap">
+                <table className="main-table">
+                  <thead><tr><th>Folio</th><th>Producto</th><th>Tipo</th><th>Fecha</th></tr></thead>
+                  <tbody>{movimientos.slice(0, 5).map((item) => (
+                    <tr key={item.id}><td><code>{item.folio}</code></td><td>{item.producto}</td><td>{item.tipo}</td><td>{item.fecha}</td></tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            ) : <p className="main-table-footer">Todavía no hay movimientos.</p>}
+          </article>
+        </section>
+      </>}
+    </ViewShell>
   )
-}
-
-export default function DashboardView(shellProps) {
-  return <ViewShell activeItem="Panel principal" title="Panel Principal" {...shellProps}><InventoryDashboardMain /></ViewShell>
 }
