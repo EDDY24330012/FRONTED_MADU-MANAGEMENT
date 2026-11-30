@@ -4,7 +4,17 @@ import MainContent from './components/MainContent.jsx'
 import PageHeading from './components/PageHeading.jsx'
 import { crearApiInventario } from './api/inventario.js'
 import { prepararMovimiento } from './inventario/movimientos.js'
+import { Catalogo, PanelPrincipal, Reportes } from './VistasInventario.jsx'
 import './Inventario.css'
+
+const titulos = {
+  panel: 'Panel principal',
+  productos: 'Catálogo de productos',
+  movimientos: 'Registro de movimientos',
+  reportes: 'Reportes y auditoría',
+  proveedores: 'Proveedores',
+  categorias: 'Categorías',
+}
 
 const opciones = [
   ['entrada', 'Entrada'],
@@ -31,9 +41,9 @@ export default function InventoryMovements({ profileName, sessionError, topbarAc
     const { signal } = control
     Promise.all([
       api.productos.listar(signal), api.categorias.listar(signal), api.unidades.listar(signal),
-      api.presentaciones.listar(signal), api.movimientos.listar(signal),
-    ]).then(([productos, categorias, unidades, presentaciones, movimientos]) => {
-      setDatos({ productos, categorias, unidades, presentaciones, movimientos })
+      api.presentaciones.listar(signal), api.movimientos.listar(signal), api.proveedores.listar(signal),
+    ]).then(([productos, categorias, unidades, presentaciones, movimientos, proveedores]) => {
+      setDatos({ productos, categorias, unidades, presentaciones, movimientos, proveedores })
       setErrorCarga('')
     }).catch((error) => {
       if (!signal.aborted) setErrorCarga(error.message)
@@ -103,15 +113,17 @@ export default function InventoryMovements({ profileName, sessionError, topbarAc
   }
 
   const enProductos = vista === 'productos'
-  const titulo = enProductos ? 'Catálogo de productos' : 'Registro de movimientos'
+  const titulo = titulos[vista]
+
+  function navegar(vistaNueva) {
+    setVista(vistaNueva)
+    setError('')
+    setAviso('')
+  }
 
   return (
     <main className="inventory-shell">
-      <Sidebar profileName={profileName} activeItem={titulo} onNavigate={(label) => {
-        setVista(label === 'Catálogo de productos' ? 'productos' : 'movimientos')
-        setError('')
-        setAviso('')
-      }} />
+      <Sidebar profileName={profileName} activeItem={titulo} onNavigate={navegar} />
       <MainContent breadcrumbs={{ section: 'Inventario', page: titulo }} branch="Sucursal Torreón" topbarActions={topbarActions}>
         <PageHeading eyebrow="INVENTARIO" title={titulo} />
         {(errorCarga || error || sessionError) && <p className="session-error" role="alert">{errorCarga || error || sessionError}</p>}
@@ -120,7 +132,15 @@ export default function InventoryMovements({ profileName, sessionError, topbarAc
         {!datos && !errorCarga && <p role="status">Cargando inventario…</p>}
         {datos && (
           <div className="inventario-api">
-            {enProductos ? (
+            {vista === 'panel' && <PanelPrincipal datos={datos} profileName={profileName}
+              irAMovimiento={(tipoNuevo) => { setTipo(tipoNuevo); navegar('movimientos') }}
+              irAReportes={() => navegar('reportes')} />}
+            {vista === 'reportes' && <Reportes movimientos={datos.movimientos} />}
+            {(vista === 'categorias' || vista === 'proveedores') && (
+              <Catalogo key={vista} registros={datos[vista]} productos={datos.productos}
+                api={api[vista]} actualizar={() => setVersion((valor) => valor + 1)} proveedores={vista === 'proveedores'} />
+            )}
+            {enProductos && (
               <>
                 <section className="form-card">
                   <h2>Nuevo producto</h2>
@@ -151,7 +171,8 @@ export default function InventoryMovements({ profileName, sessionError, topbarAc
                   {!datos.productos.length && <p>Aún no hay productos.</p>}
                 </section>
               </>
-            ) : (
+            )}
+            {vista === 'movimientos' && (
               <>
                 <section className="form-card">
                   <h2>Nuevo movimiento</h2>

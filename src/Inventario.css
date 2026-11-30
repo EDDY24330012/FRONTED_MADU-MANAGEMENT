@@ -25,3 +25,19 @@
 .inventario-tabla { overflow-x: auto; }
 .inventario-tabla table { border-collapse: collapse; width: 100%; text-align: left; }
 .inventario-tabla :is(th, td) { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
+.madu-bienvenida, .madu-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.madu-bienvenida { justify-content: space-between; }
+.madu-bienvenida h2 { margin-bottom: 4px; }
+.madu-indicadores, .madu-panel-tablas { display: grid; gap: 16px; }
+.madu-indicadores { grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); }
+.madu-panel-tablas { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.madu-indicador { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 8px; }
+.madu-indicador span { font-size: 12px; text-transform: uppercase; }
+.madu-indicador strong { grid-column: 1 / -1; font-size: 28px; }
+.madu-alerta { color: #b91c1c; border-inline-end: 5px solid #b91c1c; }
+.madu-movimientos-recientes { list-style: none; padding: 0; }
+.madu-movimientos-recientes li { padding: 10px 0; border-bottom: 1px solid #e2e8f0; }
+.madu-movimientos-recientes p { margin: 5px 0 0; }
+.madu-tipo { padding: 3px 6px; border-radius: 4px; background: #e2e8f0; white-space: nowrap; }
+.madu-tipo.entrada { background: #acf2cc; color: #14532d; }
+.madu-tipo.salida { background: #d6e7ff; color: #14365b; }

@@ -1,11 +1,13 @@
-import { Activity, ArrowLeftRight, ClipboardList, LayoutDashboard, Package, Settings2, ShieldCheck, Warehouse } from 'lucide-react'
+import { Activity, ArrowLeftRight, Boxes, ClipboardList, LayoutDashboard, Package, Tag, Settings2, ShieldCheck, Warehouse } from 'lucide-react'
 
 const navItems = [
-  { label: 'Panel principal', icon: LayoutDashboard },
-  { label: 'Catálogo de productos', icon: Package },
-  { label: 'Registro de movimientos', icon: ArrowLeftRight },
+  { label: 'Panel principal', vista: 'panel', icon: LayoutDashboard },
+  { label: 'Catálogo de productos', vista: 'productos', icon: Package },
+  { label: 'Registro de movimientos', vista: 'movimientos', icon: ArrowLeftRight },
   { label: 'Órdenes de compra', icon: ClipboardList },
-  { label: 'Reportes', icon: Activity },
+  { label: 'Reportes y auditoría', vista: 'reportes', icon: Activity },
+  { label: 'Proveedores', vista: 'proveedores', icon: Boxes },
+  { label: 'Categorías', vista: 'categorias', icon: Tag },
 ]
 
 export default function Sidebar({ activeItem = 'Registro de movimientos', profileName, onNavigate }) {
@@ -20,10 +22,10 @@ export default function Sidebar({ activeItem = 'Registro de movimientos', profil
 
       <div className="workspace-label">OPERACIÓN</div>
       <nav className="side-nav" aria-label="Navegación principal">
-        {navItems.map(({ label, icon: Icon }) => {
+        {navItems.map(({ label, vista, icon: Icon }) => {
           const active = label === activeItem
           return (
-            <button className={`nav-item${active ? ' active' : ''}`} key={label} type="button" onClick={() => onNavigate?.(label)} disabled={label !== 'Catálogo de productos' && label !== 'Registro de movimientos'}>
+            <button className={`nav-item${active ? ' active' : ''}`} key={label} type="button" onClick={() => onNavigate?.(vista)} disabled={!vista} aria-current={active ? 'page' : undefined}>
               <Icon size={17} strokeWidth={1.8} />
               <span>{label}</span>
               {active && <span className="nav-indicator" />}
