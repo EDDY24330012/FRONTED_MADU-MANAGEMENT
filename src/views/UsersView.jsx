@@ -29,6 +29,6 @@ function UsersPermissionsMain() {
   )
 }
 
-export default function UsersView({ onNavigate }) {
-  return <ViewShell activeItem="Usuarios y permisos" title="Usuarios y Permisos" onNavigate={onNavigate}><UsersPermissionsMain /></ViewShell>
+export default function UsersView(shellProps) {
+  return <ViewShell activeItem="Usuarios y permisos" title="Usuarios y Permisos" {...shellProps}><UsersPermissionsMain /></ViewShell>
 }

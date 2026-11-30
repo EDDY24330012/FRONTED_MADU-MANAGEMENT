@@ -41,6 +41,6 @@ function ProvidersMain() {
   )
 }
 
-export default function PurchaseOrdersView({ onNavigate }) {
-  return <ViewShell activeItem="Órdenes de compra/Proveedores" title="Órdenes de Compra" onNavigate={onNavigate}><ProvidersMain /></ViewShell>
+export default function PurchaseOrdersView(shellProps) {
+  return <ViewShell activeItem="Órdenes de compra/Proveedores" title="Órdenes de Compra" {...shellProps}><ProvidersMain /></ViewShell>
 }

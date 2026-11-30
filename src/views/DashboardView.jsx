@@ -45,6 +45,6 @@ function InventoryDashboardMain() {
   )
 }
 
-export default function DashboardView({ onNavigate }) {
-  return <ViewShell activeItem="Panel principal" title="Panel Principal" onNavigate={onNavigate}><InventoryDashboardMain /></ViewShell>
+export default function DashboardView(shellProps) {
+  return <ViewShell activeItem="Panel principal" title="Panel Principal" {...shellProps}><InventoryDashboardMain /></ViewShell>
 }

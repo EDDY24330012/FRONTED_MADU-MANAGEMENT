@@ -33,17 +33,6 @@ function StockAlertsMain() {
   )
 }
 
-const users = [
-  { name: 'Ing. Roberto Garza', id: 'USR-2026-001', email: 'roberto.garza@distribucionesmadu.com', role: 'Administrador General', status: 'ACTIVO', initials: 'RG' },
-  { name: 'Lic. Sofía Morales', id: 'USR-2026-002', email: 'sofia.morales@distribucionesmadu.com', role: 'Operativo', status: 'ACTIVO', initials: 'SM' },
-  { name: 'Luis Mendoza', id: 'USR-2026-003', email: 'luis.mendoza@distribucionesmadu.com', role: 'Operativo', status: 'ACTIVO', initials: 'LM' },
-  { name: 'Javier Morales', id: 'USR-2026-004', email: 'j.morales@distribucionesmadu.com', role: 'Operativo', status: 'ACTIVO', initials: 'JM' },
-  { name: 'Ana Torres', id: 'USR-2026-005', email: 'ana.torres@distribucionesmadu.com', role: 'Operativo', status: 'ACTIVO', initials: 'AT' },
-  { name: 'Jorge Alanís', id: 'USR-2026-006', email: 'jorge.alanis@distribucionesmadu.com', role: 'Auditoría', status: 'CONSULTA', initials: 'JA' },
-  { name: 'Laura Méndez', id: 'USR-2026-007', email: 'laura.mendez@distribucionesmadu.com', role: 'Compras', status: 'ACTIVO', initials: 'LM' },
-  { name: 'Carlos Valles', id: 'USR-2026-008', email: 'carlos.valles@distribucionesmadu.com', role: 'Ruta', status: 'INACTIVO', initials: 'CV' },
-]
-
-export default function CatalogView({ onNavigate }) {
-  return <ViewShell activeItem="Catálogo de productos" title="Catálogo de Productos" onNavigate={onNavigate}><StockAlertsMain /></ViewShell>
+export default function CatalogView(shellProps) {
+  return <ViewShell activeItem="Catálogo de productos" title="Catálogo de Productos" {...shellProps}><StockAlertsMain /></ViewShell>
 }

@@ -29,6 +29,6 @@ function CategoriesMain() {
   )
 }
 
-export default function SettingsView({ onNavigate }) {
-  return <ViewShell activeItem="Configuración" title="Configuración" onNavigate={onNavigate}><CategoriesMain /></ViewShell>
+export default function SettingsView(shellProps) {
+  return <ViewShell activeItem="Configuración" title="Configuración" {...shellProps}><CategoriesMain /></ViewShell>
 }
