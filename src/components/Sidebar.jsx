@@ -8,7 +8,7 @@ const navItems = [
   { label: 'Reportes', icon: Activity },
 ]
 
-export default function Sidebar({ activeItem = 'Registro de movimientos', profileName }) {
+export default function Sidebar({ activeItem = 'Registro de movimientos', profileName, onNavigate }) {
   const initials = profileName.trim().split(/\s+/).slice(0, 2).map((name) => name[0]).join('').toUpperCase()
 
   return (
@@ -23,7 +23,7 @@ export default function Sidebar({ activeItem = 'Registro de movimientos', profil
         {navItems.map(({ label, icon: Icon }) => {
           const active = label === activeItem
           return (
-            <button className={`nav-item${active ? ' active' : ''}`} key={label} type="button">
+            <button className={`nav-item${active ? ' active' : ''}`} key={label} type="button" onClick={() => onNavigate?.(label)} disabled={label !== 'Catálogo de productos' && label !== 'Registro de movimientos'}>
               <Icon size={17} strokeWidth={1.8} />
               <span>{label}</span>
               {active && <span className="nav-indicator" />}

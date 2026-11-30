@@ -38,6 +38,7 @@ function App() {
   return (
     <InventoryMovements
       profileName={session.nombre}
+      token={session.token}
       sessionError={logoutError}
       topbarActions={
         <>
