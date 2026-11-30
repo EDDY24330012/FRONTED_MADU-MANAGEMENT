@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Activity, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Boxes, Check, ChevronDown, FileText, Minus, Package, Plus, Search, SlidersHorizontal } from 'lucide-react'
-import Sidebar from './components/Sidebar.jsx'
-import MainContent from './components/MainContent.jsx'
-import PageHeading from './components/PageHeading.jsx'
-import CancelButton from './components/CancelButton.jsx'
-import ConfirmButton from './components/ConfirmButton.jsx'
+import Sidebar from '../components/Sidebar.jsx'
+import MainContent from '../components/MainContent.jsx'
+import PageHeading from '../components/PageHeading.jsx'
+import CancelButton from '../components/CancelButton.jsx'
+import ConfirmButton from '../components/ConfirmButton.jsx'
+import './MovementsView.css'
 
-export default function InventoryMovements({ profileName, sessionError, topbarActions }) {
+export default function InventoryMovements({ onNavigate, profileName, sessionError, topbarActions }) {
   const [operation, setOperation] = useState('Salida')
   const [adjustmentSign, setAdjustmentSign] = useState('negative')
   const [unit, setUnit] = useState('Caja')
@@ -33,7 +34,7 @@ export default function InventoryMovements({ profileName, sessionError, topbarAc
 
   return (
     <main className="inventory-shell">
-      <Sidebar profileName={profileName} />
+      <Sidebar activeItem="Registro de movimientos" onNavigate={onNavigate} profileName={profileName} />
       <MainContent
         breadcrumbs={{ section: 'Inventario', page: 'Movimientos' }}
         branch="Sucursal Torreón"
