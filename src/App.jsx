@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
 import Login from './Login.jsx'
 import RegistroUsuario from './RegistroUsuario.jsx'
@@ -14,12 +15,32 @@ import './Login.css'
 
 const initialView = 'Registro de movimientos'
 
+const viewPaths = {
+  'Panel principal': '/panel',
+  'Catálogo de productos': '/catalogo',
+  [initialView]: '/movimientos',
+  'Órdenes de compra/Proveedores': '/proveedores',
+  'Usuarios y permisos': '/usuarios',
+  'Reportes y Auditoría': '/panel',
+  Configuración: '/configuracion',
+}
+
+function RequireSession({ session }) {
+  const location = useLocation()
+
+  if (!session) {
+    return <Navigate to="/login" replace state={{ from: location }} />
+  }
+
+  return <Outlet />
+}
+
 function App() {
-  const [activeView, setActiveView] = useState(initialView)
   const [session, setSession] = useState(null)
-  const [registro, setRegistro] = useState(false)
   const [logoutPending, setLogoutPending] = useState(false)
   const [logoutError, setLogoutError] = useState('')
+  const location = useLocation()
+  const navigate = useNavigate()
 
   async function handleLogout() {
     setLogoutPending(true)
@@ -28,7 +49,7 @@ function App() {
     try {
       await signOut(session.token)
       setSession(null)
-      setActiveView(initialView)
+      navigate('/login', { replace: true })
     } catch (error) {
       setLogoutError(error.message)
     } finally {
@@ -36,22 +57,23 @@ function App() {
     }
   }
 
-  if (!session) {
-    return <Login onLogin={setSession} />
-  }
-
-  if (registro) {
-    return <RegistroUsuario token={session.token} onClose={() => setRegistro(false)} />
+  function handleLogin(newSession) {
+    setSession(newSession)
+    const destination = location.state?.from
+    navigate(destination
+      ? `${destination.pathname}${destination.search}${destination.hash}`
+      : '/movimientos',
+    { replace: true })
   }
 
   const viewProps = {
-    onNavigate: setActiveView,
-    profileName: session.nombre,
+    onNavigate: (label) => navigate(viewPaths[label] ?? '/panel'),
+    profileName: session?.nombre ?? '',
     sessionError: logoutError,
     topbarActions: (
       <>
-        {session.rol === 'administrador' && (
-          <button className="session-logout" type="button" onClick={() => setRegistro(true)}>Registrar usuario</button>
+        {session?.rol === 'administrador' && (
+          <button className="session-logout" type="button" onClick={() => navigate('/usuarios/nuevo')}>Registrar usuario</button>
         )}
         <button className="session-logout" type="button" onClick={handleLogout} disabled={logoutPending}>
           <LogOut size={15} aria-hidden="true" />
@@ -61,16 +83,32 @@ function App() {
     ),
   }
 
-  const views = new Map([
-    ['Panel principal', <DashboardView {...viewProps} />],
-    ['Catálogo de productos', <CatalogView {...viewProps} />],
-    [initialView, <InventoryMovements {...viewProps} />],
-    ['Órdenes de compra/Proveedores', <PurchaseOrdersView {...viewProps} />],
-    ['Usuarios y permisos', <UsersView {...viewProps} />],
-    ['Configuración', <SettingsView {...viewProps} />],
-  ])
-
-  return views.get(activeView) ?? views.get('Panel principal')
+  return (
+    <Routes>
+      <Route
+        path="/login"
+        element={session
+          ? <Navigate to="/movimientos" replace />
+          : <Login onLogin={handleLogin} />}
+      />
+      <Route element={<RequireSession session={session} />}>
+        <Route path="/" element={<Navigate to="/movimientos" replace />} />
+        <Route path="/panel" element={<DashboardView {...viewProps} />} />
+        <Route path="/catalogo" element={<CatalogView {...viewProps} />} />
+        <Route path="/movimientos" element={<InventoryMovements {...viewProps} />} />
+        <Route path="/proveedores" element={<PurchaseOrdersView {...viewProps} />} />
+        <Route path="/usuarios" element={<UsersView {...viewProps} />} />
+        <Route
+          path="/usuarios/nuevo"
+          element={session?.rol === 'administrador'
+            ? <RegistroUsuario token={session.token} onClose={() => navigate('/usuarios')} />
+            : <Navigate to="/usuarios" replace />}
+        />
+        <Route path="/configuracion" element={<SettingsView {...viewProps} />} />
+        <Route path="*" element={<Navigate to="/movimientos" replace />} />
+      </Route>
+    </Routes>
+  )
 }
 
 export default App
