@@ -2078,5 +2078,14 @@ h2 {
 }
 
 .role-option:has(input:checked) {
-  border-color: currentColor;
+  background: #f7fbf8;
+  border-color: #9bbca8;
+}
+
+.role-option .role-selected-icon {
+  visibility: hidden;
+}
+
+.role-option:has(input:checked) .role-selected-icon {
+  visibility: visible;
 }

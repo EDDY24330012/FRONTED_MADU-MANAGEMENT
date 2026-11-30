@@ -1,12 +1,12 @@
 import { useCallback, useState } from 'react'
 import { Boxes, Check, ChevronRight, Plus } from 'lucide-react'
-import { ApiStatus, PageIntro, SearchField, SectionTitle } from '../components/MainViewComponents.jsx'
+import ViewShell from './ViewShell.jsx'
+import { ApiStatus, PageIntro, SearchField } from '../components/MainViewComponents.jsx'
 import { useApiData } from '../hooks/useApiData.js'
 import { coincideBusqueda } from '../inventario/filtros.js'
-import ViewShell from './ViewShell.jsx'
 import './SettingsView.css'
 
-export default function SettingsView({ api, ...shellProps }) {
+function CategoriesMain({ api, onNavigate }) {
   const [busqueda, setBusqueda] = useState('')
   const [selectedId, setSelectedId] = useState(null)
   const [estado, setEstado] = useState('')
@@ -58,63 +58,70 @@ export default function SettingsView({ api, ...shellProps }) {
     }
   }
 
+  const activeCategory = selected
+  const productosAsignados = activeCategory ? productos.filter((item) => item.categoria_id === activeCategory.id) : []
+  const [deactivating, setDeactivating] = useState(false)
+
+  async function desactivar() {
+    setPending(true)
+    setMessage(null)
+    try {
+      await api.categorias.desactivar(activeCategory.id)
+      setMessage({ text: 'Categoría desactivada.' })
+      result.reload()
+    } catch (error) {
+      setMessage({ text: error.message, error: true })
+    } finally {
+      setPending(false)
+      setDeactivating(false)
+    }
+  }
+
   return (
-    <ViewShell {...shellProps} activeItem="Configuración" title="Configuración">
-      <PageIntro eyebrow="ADMINISTRACIÓN · CATÁLOGO" title="Gestión de Categorías" description="Organiza las familias de productos del catálogo mayorista."
-        actions={<button className="main-button primary" type="button" disabled={pending} onClick={() => select(null)}><Plus size={15} />Nueva categoría</button>} />
+    <>
+      <PageIntro eyebrow="ADMINISTRACIÓN · CATÁLOGO" title="Gestión de Categorías" description="Organiza las familias de productos y las reglas de manejo del catálogo mayorista." actions={<button className="main-button primary" type="button" disabled={pending} onClick={() => { select(null); setDeactivating(false) }}><Plus size={15} />Nueva categoría</button>} />
       <ApiStatus result={result} />
       {message && <p className={message.error ? 'session-error' : 'save-confirmation'} role={message.error ? 'alert' : 'status'}>{message.text}</p>}
       <div className="categories-layout">
-        {result.data && <section className="main-surface category-directory">
-          <div className="category-toolbar"><SearchField placeholder="Buscar categoría por ID o nombre" value={busqueda} onChange={setBusqueda} />
-            <select className="main-filter-button" aria-label="Estado de categoría" value={estado} onChange={(event) => setEstado(event.target.value)}>
-              <option value="">Todas las categorías</option><option value="activa">Activas</option><option value="inactiva">Inactivas</option>
-            </select>
+        <section className="main-surface category-directory"><div className="category-toolbar"><SearchField placeholder="Buscar categoría por ID o nombre" value={busqueda} onChange={setBusqueda} /><select className="main-filter-button" aria-label="Estado de categoría" value={estado} onChange={(event) => setEstado(event.target.value)}><option value="">Todas las categorías</option><option value="activa">Activas</option><option value="inactiva">Inactivas</option></select></div><div className="directory-stat"><div><span>DIRECTORIO DE CATEGORÍAS</span><strong>{categorias.length} <small>totales</small></strong></div><div><span>ACTIVAS</span><strong>{categorias.filter(({ activo }) => activo).length}</strong></div></div><div className="category-list" role="list">{visibles.map((category) => <button type="button" key={category.id} className={`category-list-item ${activeCategory?.id === category.id ? 'selected' : ''}`} disabled={pending} onClick={() => { select(category.id); setDeactivating(false) }}><span className={`category-mark ${category.activo ? '' : 'inactive'}`}><Boxes size={17} /></span><span className="category-copy"><strong>{category.nombre}</strong><small><code>{category.id}</code><span className={`state-pill ${category.activo ? 'healthy' : 'muted'}`}>{category.activo ? 'Activo' : 'Baja lógica'}</span></small><small>{totals.get(category.id) ?? 0} SKUs asociados</small></span><ChevronRight size={16} /></button>)}</div><div className="main-table-footer">{visibles.length ? `Mostrando ${visibles.length} de ${categorias.length} categorías` : 'No se encontraron categorías.'} <span>1 / 1</span></div></section>
+        <section className="main-surface category-editor">
+          <div className="category-summary">
+            <div><span className="main-eyebrow">CATEGORÍA PRIMARIA{activeCategory && ` · ${activeCategory.id}`}</span><h2>{creating ? 'Nueva categoría' : activeCategory?.nombre ?? 'Selecciona una categoría'}</h2><p>{activeCategory?.descripcion}</p></div>
+            {activeCategory && <span className="category-status"><i />{activeCategory.activo ? 'Activa' : 'Baja lógica'}</span>}
           </div>
-          <div className="directory-stat">
-            <div><span>CATEGORÍAS</span><strong>{categorias.length}</strong></div>
-            <div><span>ACTIVAS</span><strong>{categorias.filter(({ activo }) => activo).length}</strong></div>
-          </div>
-          <div className="category-list">
-            {visibles.map((item) => (
-              <button key={item.id} type="button" disabled={pending} className={`category-list-item ${item.id === selected?.id ? 'selected' : ''}`} onClick={() => select(item.id)}>
-                <span className={`category-mark ${item.activo ? '' : 'inactive'}`}><Boxes size={17} /></span>
-                <span className="category-copy"><strong>{item.nombre}</strong><small>{item.activo ? 'Activa' : 'Inactiva'} · {totals.get(item.id) ?? 0} productos</small></span>
-                <ChevronRight size={16} />
-              </button>
-            ))}
-          </div>
-          {!visibles.length && <p className="main-table-footer">No se encontraron categorías.</p>}
-        </section>}
-        {(creating || selected) && <section className="main-surface category-editor">
-          {creating ? <SectionTitle title="Nueva categoría" /> : <>
-            <div className="category-summary">
-              <div><span className="main-eyebrow">CATEGORÍA PRIMARIA · {selected.id}</span><h2>{selected.nombre}</h2><p>{selected.descripcion}</p></div>
-              <span className="category-status"><i />{selected.activo ? 'Activa' : 'Baja lógica'}</span>
+          {activeCategory && <>
+            <div className="category-stats"><div><span>SKUs VINCULADOS</span><strong>{productosAsignados.length}</strong></div><div><span>SUBCATEGORÍAS</span><strong>—</strong></div><div><span>CLAVE DE CATÁLOGO</span><strong>{activeCategory.id}</strong></div></div>
+            <div className="editor-tabs" aria-label="Detalles de categoría">
+              <button className={tab === 'general' ? 'active' : ''} type="button" aria-pressed={tab === 'general'} onClick={() => setTab('general')}>Información general</button>
+              <button className={tab === 'subcategorias' ? 'active' : ''} type="button" aria-pressed={tab === 'subcategorias'} onClick={() => setTab('subcategorias')}>Subcategorías y familias</button>
+              <button className={tab === 'productos' ? 'active' : ''} type="button" aria-pressed={tab === 'productos'} onClick={() => setTab('productos')}>SKUs asignados ({productosAsignados.length})</button>
             </div>
-            <div className="category-stats">
-              <div><span>SKUs VINCULADOS</span><strong>{totals.get(selected.id) ?? 0}</strong></div>
-              <div><span>CLAVE DE CATÁLOGO</span><strong>{selected.id}</strong></div>
-            </div>
-            <div className="editor-tabs">
-              <button className={tab === 'general' ? 'active' : ''} aria-pressed={tab === 'general'} type="button" onClick={() => setTab('general')}>Información general</button>
-              <button className={tab === 'productos' ? 'active' : ''} aria-pressed={tab === 'productos'} type="button" onClick={() => setTab('productos')}>SKUs asignados ({totals.get(selected.id) ?? 0})</button>
-            </div>
-            {tab === 'productos' && <div className="subcategory-list">
-              {productos.filter((item) => item.categoria_id === selected.id).map((item) => <div key={item.id}><span>{item.nombre}</span><small>{item.coding}</small></div>)}
-              {!totals.get(selected.id) && <p>No hay SKUs asignados.</p>}
-            </div>}
           </>}
-          <form className="category-form" key={selected?.id ?? 'nueva'} hidden={!creating && tab !== 'general'} onSubmit={save}>
+          {(creating || activeCategory) && <form className="category-form" key={activeCategory?.id ?? 'nueva'} hidden={!creating && tab !== 'general'} onSubmit={save}>
             <fieldset disabled={pending}>
-              <label className="main-form-field">Nombre<input name="nombre" defaultValue={selected?.nombre} required maxLength={255} /></label>
-              <label className="main-form-field">Descripción<textarea name="descripcion" rows={3} defaultValue={selected?.descripcion} /></label>
-              <label><input name="activo" type="checkbox" defaultChecked={selected?.activo ?? true} /> Activa</label>
-              <div className="category-form-footer"><button className="main-button primary" type="submit"><Check size={15} />Guardar cambios</button></div>
+              <label className="main-form-field"><span>Nombre de la categoría <b>*</b><small>OBLIGATORIO</small></span><input name="nombre" defaultValue={activeCategory?.nombre} required maxLength={255} /><small>Visible en el catálogo mayorista.</small></label>
+              <label className="main-form-field"><span>Descripción logística &amp; especificación de manejo</span><textarea name="descripcion" rows={3} defaultValue={activeCategory?.descripcion} /></label>
+              <label><input name="activo" type="checkbox" defaultChecked={activeCategory?.activo ?? true} /> Activa</label>
+              <div className="subcategory-heading"><div><strong>Subcategorías y familias vinculadas</strong><small>Datos no disponibles en la API.</small></div><button className="main-button subtle" type="button" disabled><Plus size={14} />Añadir subcategoría</button></div>
+              <div className="subcategory-list"><div>Sin datos de subcategorías.</div></div>
+              <div className="category-form-footer">
+                <button className="main-button danger-outline" type="button" disabled={!activeCategory?.activo} onClick={() => setDeactivating(true)}>Desactivar categoría</button>
+                <div><button className="main-button subtle" type="button" onClick={() => onNavigate('Catálogo de productos')}>Ver productos</button><button className="main-button primary" type="submit"><Check size={15} />Guardar cambios</button></div>
+              </div>
+              {deactivating && activeCategory?.activo && <div><p>¿Desactivar esta categoría?</p><button type="button" onClick={() => setDeactivating(false)}>Cancelar</button> <button type="button" onClick={desactivar}>Confirmar baja</button></div>}
             </fieldset>
-          </form>
-        </section>}
+          </form>}
+          {activeCategory && tab === 'productos' && <div className="subcategory-list">
+            {productosAsignados.map((item) => <div key={item.id}><span>{item.nombre}</span><small>{item.coding}</small></div>)}
+            {!productosAsignados.length && <p>No hay SKUs asignados.</p>}
+          </div>}
+          {activeCategory && tab === 'subcategorias' && <div className="subcategory-list"><div>Sin datos de subcategorías.</div></div>}
+        </section>
       </div>
-    </ViewShell>
+    </>
   )
+}
+
+export default function SettingsView({ api, ...shellProps }) {
+  return <ViewShell activeItem="Configuración" title="Configuración" {...shellProps}><CategoriesMain api={api} onNavigate={shellProps.onNavigate} /></ViewShell>
 }
