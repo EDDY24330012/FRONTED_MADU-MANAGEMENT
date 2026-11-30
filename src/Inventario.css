@@ -41,3 +41,6 @@
 .madu-tipo { padding: 3px 6px; border-radius: 4px; background: #e2e8f0; white-space: nowrap; }
 .madu-tipo.entrada { background: #acf2cc; color: #14532d; }
 .madu-tipo.salida { background: #d6e7ff; color: #14365b; }
+.movimiento-operativo .operation-switch { margin-bottom: 20px; }
+.movimiento-operativo .summary-card .posterior-card { margin: 16px; }
+.movimiento-operativo .work-area { min-width: 0; }
