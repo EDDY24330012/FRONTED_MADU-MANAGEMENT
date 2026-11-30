@@ -11,7 +11,7 @@ import { filtrarProductos } from '../inventario/filtros.js'
 import { prepararMovimiento } from '../inventario/movimientos.js'
 import './MovementsView.css'
 
-export default function InventoryMovements({ api, initialType, isAdmin, onNavigate, profileName, sessionError, topbarActions }) {
+export default function InventoryMovements({ api, initialType, isAdmin, profileName, sessionError, topbarActions }) {
   const [operation, setOperation] = useState(initialType === 'entrada' ? 'Entrada' : 'Salida')
   const [adjustmentSign, setAdjustmentSign] = useState('negative')
   const [unidadElegida, setUnidadElegida] = useState(null)
@@ -126,7 +126,7 @@ export default function InventoryMovements({ api, initialType, isAdmin, onNaviga
 
   return (
     <main className="inventory-shell">
-      <Sidebar isAdmin={isAdmin} activeItem="Registro de movimientos" onNavigate={onNavigate} profileName={profileName} />
+      <Sidebar isAdmin={isAdmin} activeItem="Registro de movimientos" profileName={profileName} />
       <MainContent
         breadcrumbs={{ section: 'Inventario', page: 'Movimientos' }}
         branch="Sucursal Torreón"
