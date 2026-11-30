@@ -18,6 +18,7 @@ const initialView = 'Registro de movimientos'
 
 function App() {
   const [activeView, setActiveView] = useState(initialView)
+  const [movementType, setMovementType] = useState('salida')
   const [session, setSession] = useState(null)
   const [registro, setRegistro] = useState(false)
   const [logoutPending, setLogoutPending] = useState(false)
@@ -34,6 +35,7 @@ function App() {
       await signOut(session.token)
       setSession(null)
       setActiveView(initialView)
+      setMovementType('salida')
     } catch (error) {
       setLogoutError(error.message)
     } finally {
@@ -52,7 +54,10 @@ function App() {
   const isAdmin = session.rol === 'administrador'
   const shellProps = {
     isAdmin,
-    onNavigate: setActiveView,
+    onNavigate(view, tipo = 'salida') {
+      setMovementType(tipo)
+      setActiveView(view)
+    },
     profileName: session.nombre,
     sessionError: logoutError,
     topbarActions: (
@@ -72,7 +77,7 @@ function App() {
   const views = new Map([
     ['Panel principal', <DashboardView {...viewProps} />],
     ['Catálogo de productos', <CatalogView {...viewProps} />],
-    [initialView, <InventoryMovements {...viewProps} />],
+    [initialView, <InventoryMovements {...viewProps} initialType={movementType} />],
     ['Órdenes de compra/Proveedores', <PurchaseOrdersView {...viewProps} />],
     ['Configuración', <SettingsView {...viewProps} />],
   ])

@@ -714,7 +714,8 @@ h1 {
   width: 100%;
 }
 .product-search-results button:hover,
-.product-search-results button[aria-selected="true"] {
+.product-search-results button[aria-selected="true"],
+.product-search-results button[aria-pressed="true"] {
   background: #f4f8f5;
 }
 .search-stock-chip,
@@ -2065,4 +2066,17 @@ h2 {
   border-radius: 0.5rem;
   background: #fff;
   color: inherit;
+}
+
+.category-form[hidden] {
+  display: none;
+}
+
+.product-search-results {
+  max-block-size: 20rem;
+  overflow-y: auto;
+}
+
+.role-option:has(input:checked) {
+  border-color: currentColor;
 }
