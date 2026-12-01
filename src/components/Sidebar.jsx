@@ -1,12 +1,13 @@
-import { Activity, ArrowLeftRight, BookOpen, ClipboardList, LayoutDashboard, Package, Settings2, ShieldCheck, Warehouse } from 'lucide-react'
+import { Activity, ArrowLeftRight, BookOpen, LayoutDashboard, Package, Settings2, ShieldCheck, Truck, Warehouse } from 'lucide-react'
 
 const navItems = [
   { label: 'Panel principal', icon: LayoutDashboard },
   { label: 'Productos', icon: Package },
   { label: 'Catálogos', icon: BookOpen },
   { label: 'Registro de movimientos', icon: ArrowLeftRight },
-  { label: 'Órdenes de compra/Proveedores', icon: ClipboardList },
+  { label: 'Proveedores', icon: Truck },
   { label: 'Reportes y Auditoría', icon: Activity },
+  { label: 'Configuración', icon: Settings2 },
 ]
 
 export default function Sidebar({ activeItem = 'Registro de movimientos', onNavigate, profileName, rol }) {
@@ -56,19 +57,6 @@ export default function Sidebar({ activeItem = 'Registro de movimientos', onNavi
           </nav>
         </>
       )}
-
-      <nav className="side-nav" aria-label="Cuenta">
-        <button
-          aria-current={activeItem === 'Configuración' ? 'page' : undefined}
-          className={`nav-item${activeItem === 'Configuración' ? ' active' : ''}`}
-          onClick={() => onNavigate?.('Configuración')}
-          type="button"
-        >
-          <Settings2 size={17} strokeWidth={1.8} />
-          <span>Configuración</span>
-          {activeItem === 'Configuración' && <span className="nav-indicator" />}
-        </button>
-      </nav>
 
       <div className="sidebar-bottom">
         <div className="profile" title={profileName}>
