@@ -7,11 +7,16 @@ export async function signIn(nombre, password) {
     mensajeError: 'No se pudo iniciar sesión. Intenta de nuevo.',
   })
 
-  if (typeof data?.token !== 'string' || !data.token || typeof data.usuario?.nombre !== 'string') {
+  if (
+    typeof data?.token !== 'string'
+    || !data.token
+    || typeof data.usuario?.nombre !== 'string'
+    || !['administrador', 'colaborador'].includes(data.usuario?.rol)
+  ) {
     throw new Error('El servidor devolvió una sesión inválida.')
   }
 
-  return { token: data.token, nombre: data.usuario.nombre }
+  return { token: data.token, nombre: data.usuario.nombre, rol: data.usuario.rol }
 }
 
 export async function signOut(token) {

@@ -1,14 +1,13 @@
-import { Activity, ArrowLeftRight, ClipboardList, LayoutDashboard, Package, Settings2, ShieldCheck, Warehouse } from 'lucide-react'
+import { Activity, ArrowLeftRight, BookOpen, Package, ShieldCheck, Warehouse } from 'lucide-react'
 
 const navItems = [
-  { label: 'Panel principal', icon: LayoutDashboard },
-  { label: 'Catálogo de productos', icon: Package },
-  { label: 'Registro de movimientos', icon: ArrowLeftRight },
-  { label: 'Órdenes de compra', icon: ClipboardList },
-  { label: 'Reportes', icon: Activity },
+  { id: 'movimientos', label: 'Movimientos', icon: ArrowLeftRight },
+  { id: 'productos', label: 'Productos', icon: Package },
+  { id: 'catalogos', label: 'Catálogos', icon: BookOpen },
+  { id: 'reportes', label: 'Existencias y reportes', icon: Activity },
 ]
 
-export default function Sidebar({ activeItem = 'Registro de movimientos', profileName }) {
+export default function Sidebar({ activeItem, profileName, rol, onNavigate }) {
   const initials = profileName.trim().split(/\s+/).slice(0, 2).map((name) => name[0]).join('').toUpperCase()
 
   return (
@@ -20,10 +19,16 @@ export default function Sidebar({ activeItem = 'Registro de movimientos', profil
 
       <div className="workspace-label">OPERACIÓN</div>
       <nav className="side-nav" aria-label="Navegación principal">
-        {navItems.map(({ label, icon: Icon }) => {
-          const active = label === activeItem
+        {navItems.map(({ id, label, icon: Icon }) => {
+          const active = id === activeItem
           return (
-            <button className={`nav-item${active ? ' active' : ''}`} key={label} type="button">
+            <button
+              aria-current={active ? 'page' : undefined}
+              className={`nav-item${active ? ' active' : ''}`}
+              key={id}
+              onClick={() => onNavigate(id)}
+              type="button"
+            >
               <Icon size={17} strokeWidth={1.8} />
               <span>{label}</span>
               {active && <span className="nav-indicator" />}
@@ -32,11 +37,23 @@ export default function Sidebar({ activeItem = 'Registro de movimientos', profil
         })}
       </nav>
 
-      <div className="workspace-label management-label">ADMINISTRACIÓN</div>
-      <nav className="side-nav" aria-label="Administración">
-        <button className="nav-item" type="button"><ShieldCheck size={17} strokeWidth={1.8} /><span>Usuarios y permisos</span></button>
-        <button className="nav-item" type="button"><Settings2 size={17} strokeWidth={1.8} /><span>Configuración</span></button>
-      </nav>
+      {rol === 'administrador' && (
+        <>
+          <div className="workspace-label management-label">ADMINISTRACIÓN</div>
+          <nav className="side-nav" aria-label="Administración">
+            <button
+              aria-current={activeItem === 'usuarios' ? 'page' : undefined}
+              className={`nav-item${activeItem === 'usuarios' ? ' active' : ''}`}
+              onClick={() => onNavigate('usuarios')}
+              type="button"
+            >
+              <ShieldCheck size={17} strokeWidth={1.8} />
+              <span>Usuarios y roles</span>
+              {activeItem === 'usuarios' && <span className="nav-indicator" />}
+            </button>
+          </nav>
+        </>
+      )}
 
       <div className="sidebar-bottom">
         <div className="profile" title={profileName}>

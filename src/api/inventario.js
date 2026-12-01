@@ -36,5 +36,6 @@ export function crearApiInventario(token) {
     unidades: recurso('/unidades'),
     proveedores: recurso('/proveedores'),
     presentaciones: recurso('/presentaciones'),
+    usuarios: recurso('/usuarios'),
   }
 }
