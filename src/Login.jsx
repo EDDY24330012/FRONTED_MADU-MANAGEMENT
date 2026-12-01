@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Building2, Eye, EyeOff, LockKeyhole, LogIn } from 'lucide-react'
 import { cambiarPasswordTemporal, signIn, verificarMfa } from './api/auth.js'
+import PasswordRecoveryForm from './components/PasswordRecoveryForm.jsx'
 
 export default function Login({ onLogin, initialError = '' }) {
   const [error, setError] = useState(initialError)
   const [desafio, setDesafio] = useState(null)
   const [temporal, setTemporal] = useState(null)
+  const [recovery, setRecovery] = useState(false)
   const [aviso, setAviso] = useState('')
   const [pending, setPending] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
@@ -48,6 +50,23 @@ export default function Login({ onLogin, initialError = '' }) {
     } finally {
       setPending(false)
     }
+  }
+
+  if (recovery) {
+    return (
+      <main className="login-page">
+        <section className="login-card" aria-labelledby="recovery-title">
+          <header className="login-heading"><h1 id="recovery-title">Recuperar contraseña</h1></header>
+          <PasswordRecoveryForm
+            onClose={() => setRecovery(false)}
+            onReset={() => {
+              setRecovery(false)
+              setAviso('Contraseña actualizada. Inicia sesión con tu nueva contraseña.')
+            }}
+          />
+        </section>
+      </main>
+    )
   }
 
   return (
@@ -117,6 +136,13 @@ export default function Login({ onLogin, initialError = '' }) {
                 </>
               )}
             </>}
+            {!desafio && !temporal && (
+              <button className="session-logout" type="button" onClick={() => {
+                setError('')
+                setAviso('')
+                setRecovery(true)
+              }}>¿Olvidaste tu contraseña?</button>
+            )}
             {error && <p className="session-error" role="alert">{error}</p>}
             <button className="login-submit" type="submit">
               <LogIn size={19} aria-hidden="true" />

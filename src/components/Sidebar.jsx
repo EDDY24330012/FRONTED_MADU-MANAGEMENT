@@ -53,19 +53,22 @@ export default function Sidebar({ activeItem = 'Registro de movimientos', onNavi
               <span>Usuarios y permisos</span>
               {activeItem === 'Usuarios y permisos' && <span className="nav-indicator" />}
             </button>
-            <button
-              aria-current={activeItem === 'Configuración' ? 'page' : undefined}
-              className={`nav-item${activeItem === 'Configuración' ? ' active' : ''}`}
-              onClick={() => onNavigate?.('Configuración')}
-              type="button"
-            >
-              <Settings2 size={17} strokeWidth={1.8} />
-              <span>Configuración</span>
-              {activeItem === 'Configuración' && <span className="nav-indicator" />}
-            </button>
           </nav>
         </>
       )}
+
+      <nav className="side-nav" aria-label="Cuenta">
+        <button
+          aria-current={activeItem === 'Configuración' ? 'page' : undefined}
+          className={`nav-item${activeItem === 'Configuración' ? ' active' : ''}`}
+          onClick={() => onNavigate?.('Configuración')}
+          type="button"
+        >
+          <Settings2 size={17} strokeWidth={1.8} />
+          <span>Configuración</span>
+          {activeItem === 'Configuración' && <span className="nav-indicator" />}
+        </button>
+      </nav>
 
       <div className="sidebar-bottom">
         <div className="profile" title={profileName}>
