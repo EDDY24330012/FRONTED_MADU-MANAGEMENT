@@ -204,3 +204,19 @@
 .registro-usuario code {
   overflow-wrap: anywhere;
 }
+
+.password-recovery-form .login-field {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.password-recovery-form input,
+.password-recovery-form select {
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid #dce1df;
+  border-radius: 0.5rem;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
