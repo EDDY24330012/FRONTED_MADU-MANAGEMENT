@@ -14,6 +14,14 @@ export async function signIn(identificador, password) {
     mensajeError: 'No se pudo iniciar sesión. Intenta de nuevo.',
   })
 
+  if (data?.requiere_mfa === true && typeof data.desafio === 'string' && /^[a-f0-9]{64}$/.test(data.desafio)) {
+    return { desafio: data.desafio }
+  }
+
+  return sesionDe(data)
+}
+
+function sesionDe(data) {
   if (typeof data?.token !== 'string' || !data.token || typeof data.usuario?.nombre !== 'string') {
     throw new Error('El servidor devolvió una sesión inválida.')
   }
@@ -50,4 +58,23 @@ export function listarRoles(token, signal) {
 
 export function registrarUsuario(token, datos) {
   return solicitar('/usuarios', { metodo: 'POST', token, datos })
+}
+
+export async function verificarMfa(desafio, codigo) {
+  return sesionDe(await solicitar('/mfa/verificar', {
+    metodo: 'POST',
+    datos: { desafio, codigo },
+  }))
+}
+
+export function consultarMfa(token, signal) {
+  return solicitar('/mfa', { token, signal })
+}
+
+export function configurarMfa(token, password) {
+  return solicitar('/mfa/configurar', { metodo: 'POST', token, datos: { password } })
+}
+
+export function confirmarMfa(token, codigo) {
+  return solicitar('/mfa/confirmar', { metodo: 'POST', token, datos: { codigo } })
 }

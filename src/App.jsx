@@ -42,14 +42,18 @@ function App() {
   const location = useLocation()
   const navigate = useNavigate()
 
+  function clearSession() {
+    setSession(null)
+    navigate('/login', { replace: true })
+  }
+
   async function handleLogout() {
     setLogoutPending(true)
     setLogoutError('')
 
     try {
       await signOut(session.token)
-      setSession(null)
-      navigate('/login', { replace: true })
+      clearSession()
     } catch (error) {
       setLogoutError(error.message)
     } finally {
@@ -104,7 +108,7 @@ function App() {
             ? <RegistroUsuario token={session.token} onClose={() => navigate('/usuarios')} />
             : <Navigate to="/usuarios" replace />}
         />
-        <Route path="/configuracion" element={<SettingsView {...viewProps} />} />
+        <Route path="/configuracion" element={<SettingsView {...viewProps} token={session?.token} onMfaEnabled={clearSession} />} />
         <Route path="*" element={<Navigate to="/movimientos" replace />} />
       </Route>
     </Routes>
