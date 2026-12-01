@@ -34,6 +34,12 @@ const viewPaths = {
   Configuración: '/configuracion',
 }
 
+function removeStoredSession() {
+  sessionStorage.removeItem('madu_token')
+  sessionStorage.removeItem('madu_nombre')
+  sessionStorage.removeItem('madu_rol')
+}
+
 function RequireSession({ session }) {
   const location = useLocation()
 
@@ -67,12 +73,16 @@ function App() {
   const api = useMemo(() => session ? crearApiInventario(session.token) : null, [session])
 
   const handleUnauthorized = useCallback((error) => {
-    sessionStorage.removeItem('madu_token')
-    sessionStorage.removeItem('madu_nombre')
-    sessionStorage.removeItem('madu_rol')
+    removeStoredSession()
     setSessionError(error.message)
     setSession(null)
   }, [])
+
+  function clearSession() {
+    removeStoredSession()
+    setSession(null)
+    navigate('/login', { replace: true })
+  }
 
   async function handleLogout() {
     setLogoutPending(true)
@@ -80,11 +90,7 @@ function App() {
 
     try {
       await signOut(session.token)
-      sessionStorage.removeItem('madu_token')
-      sessionStorage.removeItem('madu_nombre')
-      sessionStorage.removeItem('madu_rol')
-      setSession(null)
-      navigate('/login', { replace: true })
+      clearSession()
     } catch (error) {
       setLogoutError(error.message)
     } finally {
@@ -191,7 +197,7 @@ function App() {
             </InventoryModule>
           )}
         />
-        <Route path="/configuracion" element={<SettingsView {...viewProps} />} />
+        <Route path="/configuracion" element={<SettingsView {...viewProps} token={session?.token} onMfaEnabled={clearSession} />} />
         <Route path="*" element={<Navigate to="/movimientos" replace />} />
       </Route>
     </Routes>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { signIn, signOut } from '../src/api/auth.js'
+import { signIn, signOut, verificarMfa } from '../src/api/auth.js'
 import { ErrorApi } from '../src/api/cliente.js'
 import { crearApiInventario } from '../src/api/inventario.js'
 
@@ -123,6 +123,24 @@ test('los errores de validación conservan el código HTTP y los mensajes por ca
     (error) => error instanceof ErrorApi && error.status === 400
       && error.message === 'Saldo insuficiente.' && error.errores.cantidad[0] === error.message,
   )
+})
+
+test('el reto MFA conserva el código como texto y solo entrega sesión después de verificar', async (t) => {
+  const desafio = 'a'.repeat(64)
+  t.mock.method(globalThis, 'fetch', async (url, opciones) => {
+    if (url === '/api/login') {
+      return Response.json({ success: true, data: { requiere_mfa: true, desafio } }, { status: 202 })
+    }
+
+    assert.equal(url, '/api/mfa/verificar')
+    assert.equal(opciones.method, 'POST')
+    assert.equal(opciones.headers.Authorization, undefined)
+    assert.deepEqual(JSON.parse(opciones.body), { desafio, codigo: '081804' })
+    return Response.json({ success: true, data: { token: 'sesion-de-prueba', usuario: { nombre: 'Operador', rol: { nombre: 'administrador' } } } })
+  })
+
+  assert.deepEqual(await signIn('Operador', 'prueba'), { desafio })
+  assert.deepEqual(await verificarMfa(desafio, '081804'), { token: 'sesion-de-prueba', nombre: 'Operador', rol: 'administrador' })
 })
 
 test('los errores de autenticación y permisos conservan 401 y 403', async (t) => {

@@ -1,3 +1,4 @@
+import MfaSettings from '../components/MfaSettings.jsx'
 import { useState } from 'react'
 import { Boxes, Check, ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import ViewShell from './ViewShell.jsx'
@@ -29,6 +30,6 @@ function CategoriesMain() {
   )
 }
 
-export default function SettingsView(shellProps) {
-  return <ViewShell activeItem="Configuración" title="Configuración" {...shellProps}><CategoriesMain /></ViewShell>
+export default function SettingsView({ token, onMfaEnabled, ...shellProps }) {
+  return <ViewShell activeItem="Configuración" title="Configuración" {...shellProps}><CategoriesMain /><MfaSettings token={token} onEnabled={onMfaEnabled} /></ViewShell>
 }
