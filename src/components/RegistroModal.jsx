@@ -1,54 +1,64 @@
 import { useEffect, useState } from 'react'
-import { X } from 'lucide-react'
+import { Layers, Package, Ruler, Tags, Truck, X } from 'lucide-react'
 import { mensajeCampo, reportarError } from '../inventario/errores.js'
 import './RegistroModal.css'
 
 const CONFIGURACIONES = {
   productos: {
     titulo: 'producto',
+    seccion: 'DATOS GENERALES DEL PRODUCTO',
     subtitulo: 'Los cambios se guardan en Laravel.',
+    icono: Package,
     campos: [
-      { id: 'nombre', label: 'Nombre', required: true, maxLength: 255 },
-      { id: 'coding', label: 'Código / SKU', required: true, maxLength: 255 },
+      { id: 'nombre', label: 'Nombre', required: true, maxLength: 255, placeholder: 'ej. Aceite Vegetal Puro 1L' },
+      { id: 'coding', label: 'Código / SKU', required: true, maxLength: 255, placeholder: 'ej. MADU-ACE-001' },
       { id: 'categoria', label: 'Categoría', type: 'select', required: true, fuente: 'categorias' },
       { id: 'unidad', label: 'Unidad base', type: 'select', required: true, fuente: 'unidades' },
       { id: 'stock_min', label: 'Stock mínimo', type: 'number', min: 0, step: 1, required: true, defaultValue: '0' },
-      { id: 'descripcion', label: 'Descripción', maxLength: 255 },
+      { id: 'descripcion', label: 'Descripción', maxLength: 255, placeholder: 'Detalles o especificaciones' },
     ],
   },
   categorias: {
     titulo: 'Categorías',
+    seccion: 'INFORMACIÓN DE LA CATEGORÍA',
     subtitulo: 'Agrupa productos para facilitar su control.',
+    icono: Tags,
     campos: [
-      { id: 'nombre', label: 'Nombre', required: true, maxLength: 255 },
-      { id: 'descripcion', label: 'Descripción', maxLength: 255 },
+      { id: 'nombre', label: 'Nombre', required: true, maxLength: 255, placeholder: 'ej. Abarrotes y Despensa' },
+      { id: 'descripcion', label: 'Descripción', maxLength: 255, placeholder: 'ej. Productos de alta rotación' },
     ],
   },
   unidades: {
     titulo: 'Unidades',
+    seccion: 'INFORMACIÓN DE LA UNIDAD',
     subtitulo: 'Define la unidad base de medida.',
+    icono: Ruler,
     campos: [
-      { id: 'nombre', label: 'Nombre', required: true, maxLength: 255 },
-      { id: 'abreviatura', label: 'Abreviatura', required: true, maxLength: 255 },
+      { id: 'nombre', label: 'Nombre', required: true, maxLength: 255, placeholder: 'ej. Kilogramo' },
+      { id: 'abreviatura', label: 'Abreviatura', required: true, maxLength: 255, placeholder: 'ej. kg' },
     ],
   },
   proveedores: {
     titulo: 'Proveedores',
+    seccion: 'DATOS FISCALES Y DE CONTACTO',
     subtitulo: 'Registra los datos fiscales y de contacto.',
+    icono: Truck,
     campos: [
-      { id: 'nombre', label: 'Nombre', required: true, maxLength: 255 },
-      { id: 'rfc', label: 'RFC', required: true, maxLength: 255 },
-      { id: 'telefono', label: 'Teléfono', maxLength: 255 },
-      { id: 'mail', label: 'Correo', type: 'email', maxLength: 255 },
-      { id: 'direccion', label: 'Dirección', maxLength: 255 },
+      { id: 'nombre', label: 'Nombre', required: true, maxLength: 255, placeholder: 'ej. Aceites de México S.A. de C.V.' },
+      { id: 'rfc', label: 'RFC', required: true, maxLength: 255, placeholder: 'ej. AME980312XX1' },
+      { id: 'telefono', label: 'Teléfono', maxLength: 255, placeholder: '+52 871 000 0000' },
+      { id: 'mail', label: 'Correo', type: 'email', maxLength: 255, placeholder: 'contacto@proveedor.com' },
+      { id: 'direccion', label: 'Dirección', maxLength: 255, placeholder: 'Calzada, colonia y ciudad', fullWidth: true },
     ],
   },
   presentaciones: {
     titulo: 'Presentaciones',
+    seccion: 'INFORMACIÓN DE LA PRESENTACIÓN',
     subtitulo: 'Ej. Caja, Paquete, Tarima o Pieza.',
+    icono: Layers,
     campos: [
-      { id: 'nombre', label: 'Nombre', required: true, maxLength: 255 },
-      { id: 'descripcion', label: 'Descripción', maxLength: 255 },
+      { id: 'nombre', label: 'Nombre', required: true, maxLength: 255, placeholder: 'ej. Caja Máster' },
+      { id: 'descripcion', label: 'Descripción', maxLength: 255, placeholder: 'ej. Empaque con 12 piezas' },
     ],
   },
 }
@@ -114,6 +124,7 @@ function RegistroModalContenido({
   presentacionesIniciales,
 }) {
   const config = CONFIGURACIONES[tipo]
+  const IconoModal = config.icono
   const necesitaCatalogosProducto =
     tipo === 'productos' &&
     (!categoriasIniciales || !unidadesIniciales || (Boolean(registro) && !presentacionesIniciales))
@@ -208,7 +219,7 @@ function RegistroModalContenido({
   const tituloModal = registro
     ? `Editar ${registro.nombre}`
     : tipo === 'productos'
-      ? 'Nuevo producto'
+      ? 'Registrar Nuevo Producto'
       : `Nuevo registro · ${config.titulo}`
 
   const textoBotonGuardar = guardando
@@ -277,17 +288,22 @@ function RegistroModalContenido({
       <div
         aria-labelledby="registro-modal-titulo"
         aria-modal="true"
-        className="modal-dialog management-card"
+        className="modal-dialog"
         role="dialog"
       >
-        <div className="card-title-row">
-          <div>
-            <h2 id="registro-modal-titulo">{tituloModal}</h2>
-            <p>{config.subtitulo}</p>
+        <div className="modal-header">
+          <div className="modal-header-title">
+            <span className="modal-header-icon" aria-hidden="true">
+              <IconoModal size={17} />
+            </span>
+            <div>
+              <h2 id="registro-modal-titulo">{tituloModal}</h2>
+              <p>{config.subtitulo}</p>
+            </div>
           </div>
           <button
             aria-label="Cerrar formulario"
-            className="icon-action"
+            className="icon-action modal-close-button"
             disabled={guardando || guardandoPresentacion}
             onClick={onClose}
             type="button"
@@ -296,64 +312,75 @@ function RegistroModalContenido({
           </button>
         </div>
 
-        {error && (
-          <p className="feedback-message error modal-feedback" role="alert">
-            {error}
-          </p>
-        )}
+        <form className="modal-form" onSubmit={manejarSubmit}>
+          <div className="modal-body">
+            {error && (
+              <p className="feedback-message error modal-feedback" role="alert">
+                {error}
+              </p>
+            )}
 
-        <form onSubmit={manejarSubmit}>
-          <div className="form-grid">
-            {config.campos.map((campo) => (
-              <label className="form-field" key={campo.id}>
-                <span>{campo.label}</span>
+            <h3 className="modal-section-heading">{config.seccion}</h3>
 
-                {campo.type === 'select' ? (
-                  <select
-                    disabled={cargandoOpciones || guardando}
-                    name={campo.id}
-                    onChange={(event) => actualizarCampo(campo.id, event.target.value)}
-                    required={campo.required}
-                    value={formulario[campo.id] ?? ''}
-                  >
-                    <option value="">Selecciona…</option>
-                    {(catalogos[campo.fuente] ?? []).map((opcion) => (
-                      <option key={opcion.id} value={opcion.id}>
-                        {campo.fuente === 'unidades'
-                          ? `${opcion.nombre} (${opcion.abreviatura})`
-                          : opcion.nombre}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <input
-                    autoComplete="off"
-                    disabled={guardando}
-                    maxLength={campo.maxLength}
-                    min={campo.min}
-                    name={campo.id}
-                    onChange={(event) => actualizarCampo(campo.id, event.target.value)}
-                    required={campo.required}
-                    step={campo.step}
-                    type={campo.type ?? 'text'}
-                    value={formulario[campo.id] ?? ''}
-                  />
-                )}
+            <div className="form-grid modal-form-grid">
+              {config.campos.map((campo) => (
+                <label
+                  className={`form-field${campo.fullWidth ? ' modal-field-full' : ''}`}
+                  key={campo.id}
+                >
+                  <span>
+                    {campo.label}
+                    {campo.required && <em className="modal-required"> *</em>}
+                  </span>
 
-                {mensajeCampo(errorApi, campo.id) && (
-                  <small className="field-error">{mensajeCampo(errorApi, campo.id)}</small>
-                )}
-              </label>
-            ))}
+                  {campo.type === 'select' ? (
+                    <select
+                      disabled={cargandoOpciones || guardando}
+                      name={campo.id}
+                      onChange={(event) => actualizarCampo(campo.id, event.target.value)}
+                      required={campo.required}
+                      value={formulario[campo.id] ?? ''}
+                    >
+                      <option value="">Selecciona…</option>
+                      {(catalogos[campo.fuente] ?? []).map((opcion) => (
+                        <option key={opcion.id} value={opcion.id}>
+                          {campo.fuente === 'unidades'
+                            ? `${opcion.nombre} (${opcion.abreviatura})`
+                            : opcion.nombre}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      autoComplete="off"
+                      disabled={guardando}
+                      maxLength={campo.maxLength}
+                      min={campo.min}
+                      name={campo.id}
+                      onChange={(event) => actualizarCampo(campo.id, event.target.value)}
+                      placeholder={campo.placeholder}
+                      required={campo.required}
+                      step={campo.step}
+                      type={campo.type ?? 'text'}
+                      value={formulario[campo.id] ?? ''}
+                    />
+                  )}
+
+                  {mensajeCampo(errorApi, campo.id) && (
+                    <small className="field-error">{mensajeCampo(errorApi, campo.id)}</small>
+                  )}
+                </label>
+              ))}
+            </div>
+
+            {sinDependenciasProducto && (
+              <p className="feedback-message error">
+                Crea al menos una categoría y una unidad activa antes de registrar productos.
+              </p>
+            )}
           </div>
 
-          {sinDependenciasProducto && (
-            <p className="feedback-message error">
-              Crea al menos una categoría y una unidad activa antes de registrar productos.
-            </p>
-          )}
-
-          <div className="form-actions">
+          <div className="modal-footer">
             <button
               className="secondary-button"
               disabled={guardando || guardandoPresentacion}
@@ -373,54 +400,56 @@ function RegistroModalContenido({
         </form>
 
         {tipo === 'productos' && detalleProducto && (
-          <div className="association-section">
-            <h3>Presentaciones y factores</h3>
-            {detalleProducto.presentaciones?.length > 0 && (
-              <ul className="association-list">
-                {detalleProducto.presentaciones.map((item) => (
-                  <li key={item.id}>
-                    <span>{item.nombre}{item.activo ? '' : ' (inactiva)'}</span>
-                    <strong>1 = {item.factor_conversion} {detalleProducto.unidad}</strong>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {catalogos.presentaciones.length > 0 ? (
-              <form className="association-form" onSubmit={manejarGuardarPresentacion}>
-                <label className="form-field">
-                  <span>Presentación</span>
-                  <select
-                    disabled={guardandoPresentacion}
-                    onChange={(event) => setPresentacionId(event.target.value)}
-                    required
-                    value={presentacionId}
-                  >
-                    <option value="">Selecciona…</option>
-                    {catalogos.presentaciones.map((item) => (
-                      <option key={item.id} value={item.id}>{item.nombre}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="form-field">
-                  <span>Factor de conversión</span>
-                  <input
-                    disabled={guardandoPresentacion}
-                    max="9999.9999"
-                    min="0.0001"
-                    onChange={(event) => setFactor(event.target.value)}
-                    required
-                    step="0.0001"
-                    type="number"
-                    value={factor}
-                  />
-                </label>
-                <button className="secondary-button" disabled={guardandoPresentacion} type="submit">
-                  {guardandoPresentacion ? 'Guardando…' : 'Guardar presentación'}
-                </button>
-              </form>
-            ) : (
-              <p className="empty-state">No hay presentaciones activas en el catálogo.</p>
-            )}
+          <div className="modal-body modal-association-wrap">
+            <div className="association-section">
+              <h3 className="modal-section-heading">PRESENTACIONES Y FACTORES</h3>
+              {detalleProducto.presentaciones?.length > 0 && (
+                <ul className="association-list">
+                  {detalleProducto.presentaciones.map((item) => (
+                    <li key={item.id}>
+                      <span>{item.nombre}{item.activo ? '' : ' (inactiva)'}</span>
+                      <strong>1 = {item.factor_conversion} {detalleProducto.unidad}</strong>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {catalogos.presentaciones.length > 0 ? (
+                <form className="association-form" onSubmit={manejarGuardarPresentacion}>
+                  <label className="form-field">
+                    <span>Presentación</span>
+                    <select
+                      disabled={guardandoPresentacion}
+                      onChange={(event) => setPresentacionId(event.target.value)}
+                      required
+                      value={presentacionId}
+                    >
+                      <option value="">Selecciona…</option>
+                      {catalogos.presentaciones.map((item) => (
+                        <option key={item.id} value={item.id}>{item.nombre}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="form-field">
+                    <span>Factor de conversión</span>
+                    <input
+                      disabled={guardandoPresentacion}
+                      max="9999.9999"
+                      min="0.0001"
+                      onChange={(event) => setFactor(event.target.value)}
+                      required
+                      step="0.0001"
+                      type="number"
+                      value={factor}
+                    />
+                  </label>
+                  <button className="secondary-button" disabled={guardandoPresentacion} type="submit">
+                    {guardandoPresentacion ? 'Guardando…' : 'Guardar presentación'}
+                  </button>
+                </form>
+              ) : (
+                <p className="empty-state">No hay presentaciones activas en el catálogo.</p>
+              )}
+            </div>
           </div>
         )}
       </div>

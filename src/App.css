@@ -107,7 +107,7 @@ button {
   display: flex;
 }
 .sidebar {
-  background: #e7e8e8;
+  background: #fff;
   border-right: 1px solid #e4e8ec;
   display: flex;
   flex: 0 0 238px;
@@ -120,11 +120,12 @@ button {
   top: 0;
 }
 .brand {
-  height: 69px;
+  height: 62px;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 11px;
+  margin: 0 -12px;
+  padding: 0 23px;
   border-bottom: 1px solid #e4e8ec;
   color: inherit;
   text-decoration: none;
@@ -134,8 +135,8 @@ button {
   height: 34px;
   display: grid;
   place-items: center;
-  border-radius: 6px;
-  background: #012340;
+  border-radius: 50%;
+  background: #087342;
   color: #fff;
 }
 .brand-copy {
@@ -185,19 +186,19 @@ button {
   width: 100%;
 }
 .nav-item:hover {
-  background: #e8ecef;
+  background: #f2f5f7;
   color: #012340;
 }
 .nav-item span:nth-child(2) {
   font-size: 12px;
 }
 .nav-item.active {
-  background: #e2e9ed;
-  color: #012340;
+  background: #012340;
+  color: #fff;
   font-weight: 650;
 }
 .nav-indicator {
-  background: #15814e;
+  background: #23b26d;
   border-radius: 2px;
   height: 19px;
   left: 0;
@@ -279,7 +280,7 @@ button {
 .topbar {
   align-items: center;
   background: #fff;
-  border-bottom: 1px solid #e8ebef;
+  border-bottom: 1px solid #e4e8ec;
   display: flex;
   height: 62px;
   justify-content: space-between;
@@ -1797,6 +1798,7 @@ h2 {
   }
   .brand {
     justify-content: center;
+    margin: 0 -8px;
     padding: 0;
   }
   .brand-copy,
