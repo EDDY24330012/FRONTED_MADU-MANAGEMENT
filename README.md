@@ -12,7 +12,7 @@ La sesión usa `sessionStorage` para conservar el token al recargar la pestaña;
 
 El rol se recibe en el login. El administrador puede gestionar productos, catálogos, usuarios y ajustes; los demás roles consultan el inventario y registran entradas/salidas. Laravel vuelve a validar estos permisos en cada operación.
 
-El frontend incluye movimientos con saldos confirmados por la API, productos con alertas de stock mínimo, catálogos, administración de usuarios y reportes filtrables por periodo.
+El panel calcula sus indicadores a partir de productos y movimientos de Laravel. Proveedores, productos, catálogos y usuarios consultan y guardan mediante la API; los reportes consultan los datos reales y aplican sus filtros en el frontend. Laravel no expone órdenes de compra en este alcance, por lo que la pantalla de muestra fue retirada en lugar de presentarla como funcional.
 
 La foto de almacén de la pantalla de acceso proviene del [prototipo de MADU](https://www.figma.com/proto/QooH8XDGz8NV638pHfENwx/MADU_Project?node-id=10-2).
 

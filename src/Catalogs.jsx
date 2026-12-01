@@ -40,13 +40,13 @@ function valorVacio(tipo) {
   return Object.fromEntries(catalogos[tipo].campos.map(({ id }) => [id, '']))
 }
 
-export default function CatalogManagement({ api, onUnauthorized, rol }) {
-  const [tipo, setTipo] = useState('categorias')
+export default function CatalogManagement({ api, onUnauthorized, rol, tipoInicial = 'categorias' }) {
+  const [tipo, setTipo] = useState(tipoInicial)
   const [registros, setRegistros] = useState([])
   const [cargando, setCargando] = useState(true)
   const [editorVisible, setEditorVisible] = useState(false)
   const [editando, setEditando] = useState(null)
-  const [formulario, setFormulario] = useState(valorVacio('categorias'))
+  const [formulario, setFormulario] = useState(valorVacio(tipoInicial))
   const [error, setError] = useState('')
   const [errorApi, setErrorApi] = useState(null)
   const [guardando, setGuardando] = useState(false)
@@ -145,7 +145,7 @@ export default function CatalogManagement({ api, onUnauthorized, rol }) {
       <header className="management-heading">
         <div>
           <span className="management-eyebrow">DATOS MAESTROS</span>
-          <h1>Catálogos</h1>
+          <h1>{catalogos[tipo].titulo}</h1>
           <p>Consulta y administra los valores usados por productos y movimientos.</p>
         </div>
         {esAdmin && <button className="primary-button compact" onClick={nuevoRegistro} type="button"><Plus size={16} />Nuevo registro</button>}
@@ -198,7 +198,7 @@ export default function CatalogManagement({ api, onUnauthorized, rol }) {
           </form>
         )}
 
-        {cargando ? <p className="empty-state" role="status">Cargando {catalogos[tipo].titulo.toLocaleLowerCase()}…</p> : registros.length === 0 ? (
+        {cargando ? <p className="empty-state" role="status">Cargando {catalogos[tipo].titulo.toLocaleLowerCase()}…</p> : error ? null : registros.length === 0 ? (
           <p className="empty-state">No hay registros en este catálogo.</p>
         ) : (
           <div className="table-scroll">

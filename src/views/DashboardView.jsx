@@ -1,50 +1,158 @@
-import { Activity, ArrowDownToLine, ArrowUpFromLine, ArrowUpRight, AlertTriangle, ChevronRight, MoreHorizontal, Package, Truck } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Activity, AlertTriangle, ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Package } from 'lucide-react'
+import { reportarError } from '../inventario/errores.js'
 import ViewShell from './ViewShell.jsx'
 import { Metric, PageIntro, SectionTitle } from '../components/MainViewComponents.jsx'
 import './DashboardView.css'
 
-const stockAlerts = [
-  { sku: 'ABR-ACE-092', name: 'Aceite Vegetal Puro 1L (Caja 12pz)', category: 'Abarrotes Secos', current: '18 cjas', minimum: '120 cjas', deficit: '-85%' },
-  { sku: 'LAC-LECH-014', name: 'Leche Entera Tetra 1L (Caja 12pz)', category: 'Lácteos y Derivados', current: '42 cjas', minimum: '250 cjas', deficit: '-83%' },
-  { sku: 'GRA-ARR-50K', name: 'Arroz Súper Extra Bulto 50Kg', category: 'Granos y Semillas', current: '8 bultos', minimum: '40 bultos', deficit: '-80%' },
-  { sku: 'BEB-REF-355', name: 'Refresco Cola Lata 355ml (Charola 24)', category: 'Bebidas y Líquidos', current: '35 charolas', minimum: '150 charolas', deficit: 'Crítico' },
-  { sku: 'LIM-DET-10K', name: 'Detergente Multiusos Polvo 10Kg', category: 'Cuidado del Hogar', current: '12 sacos', minimum: '60 sacos', deficit: '-80%' },
-]
+function saldo(valor) {
+  return Number(valor ?? 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
 
-const movements = [
-  { type: 'ENTRADA', id: 'MOV-2024-0891', time: 'Hace 4 min', name: 'Frijol Negro San Luis 1Kg', sku: 'GRA-FRJ-008', amount: '+180 Cajas (1,800 pzs)' },
-  { type: 'SALIDA', id: 'MOV-2024-0890', time: 'Hace 18 min', name: 'Azúcar Estándar Bulto 50Kg', sku: 'ABR-AZU-050', amount: '−45 Bultos (Tarima 2)' },
-  { type: 'AJUSTE MERMA', id: 'MOV-2024-0889', time: 'Hace 42 min', name: 'Mayonesa Clásica Frasco 900g', sku: 'ABR-MAY-900', amount: '−4 Piezas rotas' },
-  { type: 'SALIDA', id: 'MOV-2024-0888', time: 'Hace 1h 05m', name: 'Atún en Agua Lata 140g (Caja 48)', sku: 'ABR-ATU-140', amount: '−60 Cajas (2,880 pzs)' },
-]
+function nombreTipo(tipo) {
+  return { entrada: 'Entrada', salida: 'Salida', ajuste: 'Ajuste' }[tipo] ?? tipo
+}
 
-function InventoryDashboardMain() {
+function InventoryDashboardMain({ api, onUnauthorized, onNavigate, profileName }) {
+  const [productos, setProductos] = useState([])
+  const [movimientos, setMovimientos] = useState([])
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const controlador = new AbortController()
+    let activo = true
+
+    async function cargar() {
+      try {
+        const [listaProductos, listaMovimientos] = await Promise.all([
+          api.productos.listar(controlador.signal),
+          api.movimientos.listar(controlador.signal),
+        ])
+        if (!activo) return
+        setProductos(listaProductos)
+        setMovimientos(listaMovimientos)
+      } catch (requestError) {
+        if (activo && requestError?.name !== 'AbortError') {
+          reportarError(requestError, onUnauthorized, setError)
+        }
+      } finally {
+        if (activo) setCargando(false)
+      }
+    }
+
+    void cargar()
+    return () => {
+      activo = false
+      controlador.abort()
+    }
+  }, [api, onUnauthorized])
+
+  const activos = productos.filter((producto) => producto.activo)
+  const bajoMinimo = activos.filter((producto) => Number(producto.saldo_actual) <= Number(producto.stock_min ?? 0))
+
   return (
     <>
-      <PageIntro eyebrow="VIERNES, 25 DE SEPTIEMBRE DE 2026" title="Bienvenido, Ing. Roberto Garza" description="ADMINISTRADOR GENERAL" actions={<><span className="main-location">Almacén Joyas <span>·</span> Torreón</span><button className="main-button subtle" type="button"><ArrowDownToLine size={15} />Nueva Entrada</button><button className="main-button primary" type="button"><ArrowUpFromLine size={15} />Nueva Salida</button></>} />
-      <div className="warehouse-status"><div><span className="warehouse-dot" />Capacidad de almacén <strong>78% ocupado</strong></div><div className="capacity-track"><span /></div></div>
-      <section className="main-metrics-grid" aria-label="Indicadores del día">
-        <Metric icon={Package} label="PRODUCTOS ACTIVOS" value="1,542" detail="Catálogo central mayorista" />
-        <Metric icon={AlertTriangle} label="STOCK CRÍTICO" value="24" detail="Acción inmediata requerida" tone="danger" />
-        <Metric icon={ArrowDownToLine} label="ENTRADAS HOY" value="14" detail="Órdenes de entrada" tone="green" />
-        <Metric icon={Truck} label="SALIDAS HOY" value="38" detail="Despachos a ruta" tone="blue" />
-      </section>
-      <section className="dashboard-lower-grid">
-        <article className="main-surface dashboard-alerts">
-          <SectionTitle title="Alertas de Stock Inmediatas" detail="24 críticos · Reabastecimiento sugerido" action={<button className="main-link-button" type="button">Ver todas <ArrowUpRight size={14} /></button>} />
-          <div className="main-table-wrap"><table className="main-table"><thead><tr><th>Código SKU</th><th>Producto / categoría</th><th>Saldo actual</th><th>Mínimo</th><th>Estado</th></tr></thead><tbody>{stockAlerts.map((item) => <tr key={item.sku}><td><code>{item.sku}</code></td><td><strong>{item.name}</strong><small>{item.category}</small></td><td>{item.current}</td><td>{item.minimum}</td><td><span className={`state-pill ${item.deficit === 'Crítico' ? 'critical' : 'critical'}`}>{item.deficit}</span></td></tr>)}</tbody></table></div>
-          <div className="main-table-footer">Mostrando 5 de 24 productos con orden de reabastecimiento sugerida.</div>
-        </article>
-        <article className="main-surface movement-panel">
-          <SectionTitle title="Últimos Movimientos" detail="Actividad reciente de almacén" action={<button className="icon-action" type="button" aria-label="Más opciones"><MoreHorizontal size={18} /></button>} />
-          <div className="movement-list">{movements.map((movement) => <article className="movement-item" key={movement.id}><span className={`movement-symbol ${movement.type === 'ENTRADA' ? 'incoming' : movement.type === 'SALIDA' ? 'outgoing' : 'adjustment'}`}>{movement.type === 'ENTRADA' ? <ArrowDownToLine size={16} /> : movement.type === 'SALIDA' ? <ArrowUpFromLine size={16} /> : <Activity size={16} />}</span><div className="movement-info"><div className="movement-meta"><span>{movement.type}</span><code>{movement.id}</code><time>{movement.time}</time></div><strong>{movement.name}</strong><small>SKU: {movement.sku}</small></div><b className={movement.type === 'ENTRADA' ? 'positive' : 'negative'}>{movement.amount}</b></article>)}</div>
-          <button className="main-link-button history-link" type="button">Ver registro histórico de auditoría <ChevronRight size={15} /></button>
-        </article>
-      </section>
+      <PageIntro
+        eyebrow="RESUMEN DE INVENTARIO"
+        title={`Bienvenido${profileName ? `, ${profileName}` : ''}`}
+        description="Indicadores y actividad consultados desde Laravel."
+        actions={(
+          <>
+            <button className="main-button subtle" onClick={() => onNavigate('Productos')} type="button">
+              <Package size={15} />Ver productos
+            </button>
+            <button className="main-button primary" onClick={() => onNavigate('Registro de movimientos')} type="button">
+              <ArrowLeftRight size={15} />Registrar movimiento
+            </button>
+          </>
+        )}
+      />
+
+      {error ? (
+        <p className="feedback-message error" role="alert">{error}</p>
+      ) : cargando ? (
+        <p className="empty-state" role="status">Cargando resumen del inventario…</p>
+      ) : (
+        <>
+          <section className="main-metrics-grid" aria-label="Indicadores del inventario">
+            <Metric icon={Package} label="PRODUCTOS ACTIVOS" value={activos.length} detail="Datos de Laravel" />
+            <Metric icon={AlertTriangle} label="EN MÍNIMO O BAJO" value={bajoMinimo.length} detail="Saldo actual ≤ stock mínimo" tone="danger" />
+            <Metric icon={ArrowDownToLine} label="ENTRADAS REGISTRADAS" value={movimientos.filter((item) => item.tipo === 'entrada').length} detail="Historial de movimientos" tone="green" />
+            <Metric icon={ArrowUpFromLine} label="SALIDAS REGISTRADAS" value={movimientos.filter((item) => item.tipo === 'salida').length} detail="Historial de movimientos" tone="blue" />
+          </section>
+
+          <section className="dashboard-lower-grid">
+            <article className="main-surface dashboard-alerts">
+              <SectionTitle title="Alertas de stock mínimo" detail="Existencias calculadas con el saldo y mínimo del API." />
+              {bajoMinimo.length === 0 ? (
+                <p className="empty-state">No hay productos activos en el mínimo o por debajo de él.</p>
+              ) : (
+                <div className="main-table-wrap">
+                  <table className="main-table">
+                    <thead><tr><th>Código</th><th>Producto / categoría</th><th>Saldo actual</th><th>Mínimo</th></tr></thead>
+                    <tbody>
+                      {bajoMinimo.slice(0, 5).map((producto) => (
+                        <tr key={producto.id}>
+                          <td><code>{producto.coding}</code></td>
+                          <td><strong>{producto.nombre}</strong><small>{producto.categoria}</small></td>
+                          <td>{saldo(producto.saldo_actual)} {producto.unidad}</td>
+                          <td>{saldo(producto.stock_min)} {producto.unidad}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {bajoMinimo.length > 5 && (
+                <div className="main-table-footer">Mostrando 5 de {bajoMinimo.length} productos.</div>
+              )}
+            </article>
+
+            <article className="main-surface movement-panel">
+              <SectionTitle title="Últimos movimientos" detail="Historial persistido en Laravel." />
+              {movimientos.length === 0 ? (
+                <p className="empty-state">Todavía no hay movimientos registrados.</p>
+              ) : (
+                <div className="movement-list">
+                  {movimientos.slice(0, 5).map((movimiento) => (
+                    <article className="movement-item" key={movimiento.id}>
+                      <span className={`movement-symbol ${movimiento.tipo === 'entrada' ? 'incoming' : movimiento.tipo === 'salida' ? 'outgoing' : 'adjustment'}`}>
+                        {movimiento.tipo === 'entrada' ? <ArrowDownToLine size={16} /> : movimiento.tipo === 'salida' ? <ArrowUpFromLine size={16} /> : <Activity size={16} />}
+                      </span>
+                      <div className="movement-info">
+                        <div className="movement-meta">
+                          <span>{nombreTipo(movimiento.tipo)}</span>
+                          <code>{movimiento.folio}</code>
+                          <time>{movimiento.fecha}</time>
+                        </div>
+                        <strong>{movimiento.producto}</strong>
+                        <small>Usuario: {movimiento.usuario || '—'}</small>
+                      </div>
+                      <b className={movimiento.tipo === 'entrada' ? 'positive' : 'negative'}>
+                        {saldo(movimiento.saldo_posterior)}
+                      </b>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </article>
+          </section>
+        </>
+      )}
     </>
   )
 }
 
-export default function DashboardView(shellProps) {
-  return <ViewShell activeItem="Panel principal" title="Panel Principal" {...shellProps}><InventoryDashboardMain /></ViewShell>
+export default function DashboardView({ api, onUnauthorized, ...shellProps }) {
+  return (
+    <ViewShell activeItem="Panel principal" title="Panel principal" {...shellProps}>
+      <InventoryDashboardMain
+        api={api}
+        onUnauthorized={onUnauthorized}
+        onNavigate={shellProps.onNavigate}
+        profileName={shellProps.profileName}
+      />
+    </ViewShell>
+  )
 }

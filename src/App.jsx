@@ -12,8 +12,6 @@ import RegistroUsuario from './RegistroUsuario.jsx'
 import ViewShell from './views/ViewShell.jsx'
 import DashboardView from './views/DashboardView.jsx'
 import InventoryMovements from './views/MovementsView.jsx'
-import PurchaseOrdersView from './views/PurchaseOrdersView.jsx'
-import SettingsView from './views/SettingsView.jsx'
 import './App.css'
 import './Login.css'
 import './Management.css'
@@ -25,13 +23,14 @@ const viewPaths = {
   Catálogos: '/catalogos',
   'Registro de movimientos': '/movimientos',
   Movimientos: '/movimientos',
+  Proveedores: '/proveedores',
   'Órdenes de compra/Proveedores': '/proveedores',
   'Usuarios y permisos': '/usuarios',
   'Usuarios y roles': '/usuarios',
   'Nuevo usuario': '/usuarios/nuevo',
   'Reportes y Auditoría': '/reportes',
   'Existencias y reportes': '/reportes',
-  Configuración: '/configuracion',
+  Configuración: '/catalogos',
 }
 
 function RequireSession({ session }) {
@@ -135,7 +134,7 @@ function App() {
       />
       <Route element={<RequireSession session={session} />}>
         <Route path="/" element={<Navigate to="/movimientos" replace />} />
-        <Route path="/panel" element={<DashboardView {...viewProps} />} />
+        <Route path="/panel" element={<DashboardView {...viewProps} {...apiProps} />} />
         <Route
           path="/catalogo"
           element={(
@@ -168,7 +167,14 @@ function App() {
             </InventoryModule>
           )}
         />
-        <Route path="/proveedores" element={<PurchaseOrdersView {...viewProps} />} />
+        <Route
+          path="/proveedores"
+          element={(
+            <InventoryModule activeItem="Proveedores" title="Proveedores" viewProps={viewProps}>
+              <CatalogManagement key="proveedores" {...apiProps} tipoInicial="proveedores" />
+            </InventoryModule>
+          )}
+        />
         <Route
           path="/usuarios"
           element={(
@@ -191,7 +197,7 @@ function App() {
             </InventoryModule>
           )}
         />
-        <Route path="/configuracion" element={<SettingsView {...viewProps} />} />
+        <Route path="/configuracion" element={<Navigate to="/catalogos" replace />} />
         <Route path="*" element={<Navigate to="/movimientos" replace />} />
       </Route>
     </Routes>
