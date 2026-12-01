@@ -57,8 +57,8 @@ export default function RecoverySettings({ token }) {
           <form className="category-form" key={channel ?? 'contact'} onSubmit={(event) => submit(event, 'contact')}>
             {channel ? (
               <label className="main-form-field">
-                <span>Código de ocho dígitos</span>
-                <input name="codigo" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" maxLength={8} disabled={pending} required />
+                <span>{channel !== 'correo' ? 'Código del teléfono' : 'Código de ocho dígitos'}</span>
+                <input name="codigo" inputMode="numeric" autoComplete="one-time-code" pattern={channel !== 'correo' ? '(?:[0-9]{6}|[0-9]{8})' : '[0-9]{8}'} maxLength={8} disabled={pending} required />
               </label>
             ) : <>
               <label className="main-form-field">
