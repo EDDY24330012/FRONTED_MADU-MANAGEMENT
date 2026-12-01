@@ -1,15 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Plus, Search, X } from 'lucide-react'
-import { mensajeCampo, reportarError } from './inventario/errores.js'
-
-const formularioVacio = {
-  nombre: '',
-  coding: '',
-  descripcion: '',
-  categoria: '',
-  unidad: '',
-  stock_min: '0',
-}
+import { Plus, Search } from 'lucide-react'
+import RegistroModal from './components/RegistroModal.jsx'
+import { reportarError } from './inventario/errores.js'
 
 function saldo(valor) {
   return Number(valor ?? 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -21,16 +13,11 @@ export default function ProductManagement({ api, onUnauthorized, rol }) {
   const [unidades, setUnidades] = useState([])
   const [presentaciones, setPresentaciones] = useState([])
   const [cargando, setCargando] = useState(true)
-  const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
-  const [errorApi, setErrorApi] = useState(null)
   const [busqueda, setBusqueda] = useState('')
   const [filtroStock, setFiltroStock] = useState('todos')
   const [productoEditando, setProductoEditando] = useState(null)
-  const [editorVisible, setEditorVisible] = useState(false)
-  const [formulario, setFormulario] = useState(formularioVacio)
-  const [presentacionId, setPresentacionId] = useState('')
-  const [factor, setFactor] = useState('1')
+  const [modalVisible, setModalVisible] = useState(false)
   const esAdmin = rol === 'administrador'
 
   async function cargar(signal) {
@@ -76,72 +63,27 @@ export default function ProductManagement({ api, onUnauthorized, rol }) {
     }
 
     void cargarInicial()
-    return () => controlador.abort()
+    return () => {
+      activo = false
+      controlador.abort()
+    }
   }, [api, onUnauthorized])
 
   function iniciarAlta() {
     setProductoEditando(null)
-    setEditorVisible(true)
-    setFormulario({
-      ...formularioVacio,
-      categoria: String(categorias[0]?.id ?? ''),
-      unidad: String(unidades[0]?.id ?? ''),
-    })
-    setErrorApi(null)
+    setModalVisible(true)
     setError('')
   }
 
   function iniciarEdicion(producto) {
     setProductoEditando(producto)
-    setEditorVisible(true)
-    setFormulario({
-      nombre: producto.nombre,
-      coding: producto.coding,
-      descripcion: producto.descripcion ?? '',
-      categoria: String(producto.categoria_id),
-      unidad: String(producto.unidad_id),
-      stock_min: String(producto.stock_min ?? 0),
-    })
-    setPresentacionId('')
-    setFactor('1')
-    setErrorApi(null)
+    setModalVisible(true)
     setError('')
   }
 
-  function cambiarCampo(event) {
-    setFormulario((actual) => ({ ...actual, [event.target.name]: event.target.value }))
-  }
-
-  async function guardar(event) {
-    event.preventDefault()
-    setError('')
-    setErrorApi(null)
-    setGuardando(true)
-    const datos = {
-      nombre: formulario.nombre.trim(),
-      coding: formulario.coding.trim(),
-      descripcion: formulario.descripcion.trim() || null,
-      categoria: Number(formulario.categoria),
-      unidad: Number(formulario.unidad),
-      stock_min: Number(formulario.stock_min),
-      activo: productoEditando?.activo ?? true,
-    }
-
-    try {
-      if (productoEditando) {
-        await api.productos.actualizar(productoEditando.id, datos)
-      } else {
-        await api.productos.crear(datos)
-      }
-      setProductoEditando(null)
-      setEditorVisible(false)
-      await cargar()
-    } catch (requestError) {
-      setErrorApi(requestError)
-      reportarError(requestError, onUnauthorized, setError)
-    } finally {
-      setGuardando(false)
-    }
+  function cerrarModal() {
+    setModalVisible(false)
+    setProductoEditando(null)
   }
 
   async function desactivar(producto) {
@@ -150,21 +92,6 @@ export default function ProductManagement({ api, onUnauthorized, rol }) {
     setError('')
     try {
       await api.productos.desactivar(producto.id)
-      await cargar()
-    } catch (requestError) {
-      reportarError(requestError, onUnauthorized, setError)
-    }
-  }
-
-  async function guardarPresentacion(event) {
-    event.preventDefault()
-    if (!productoEditando || !presentacionId) return
-
-    setError('')
-    try {
-      await api.productos.guardarPresentacion(productoEditando.id, presentacionId, factor)
-      const detalle = await api.productos.obtener(productoEditando.id)
-      setProductoEditando(detalle)
       await cargar()
     } catch (requestError) {
       reportarError(requestError, onUnauthorized, setError)
@@ -192,46 +119,18 @@ export default function ProductManagement({ api, onUnauthorized, rol }) {
 
       {error && <p className="feedback-message error" role="alert">{error}</p>}
 
-      {editorVisible && (
-        <section className="management-card product-editor">
-          <div className="card-title-row">
-            <div><h2>{productoEditando ? `Editar ${productoEditando.nombre}` : 'Nuevo producto'}</h2><p>Los cambios se guardan en Laravel.</p></div>
-            <button aria-label="Cerrar formulario" className="icon-action" onClick={() => { setEditorVisible(false); setProductoEditando(null); setFormulario(formularioVacio) }} type="button"><X size={17} /></button>
-          </div>
-          <form onSubmit={guardar}>
-            <div className="form-grid">
-              <label className="form-field"><span>Nombre</span><input maxLength={255} name="nombre" onChange={cambiarCampo} required value={formulario.nombre} />{mensajeCampo(errorApi, 'nombre') && <small className="field-error">{mensajeCampo(errorApi, 'nombre')}</small>}</label>
-              <label className="form-field"><span>Código / SKU</span><input maxLength={255} name="coding" onChange={cambiarCampo} required value={formulario.coding} />{mensajeCampo(errorApi, 'coding') && <small className="field-error">{mensajeCampo(errorApi, 'coding')}</small>}</label>
-              <label className="form-field"><span>Categoría</span><select name="categoria" onChange={cambiarCampo} required value={formulario.categoria}><option value="">Selecciona…</option>{categorias.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select>{mensajeCampo(errorApi, 'categoria') && <small className="field-error">{mensajeCampo(errorApi, 'categoria')}</small>}</label>
-              <label className="form-field"><span>Unidad base</span><select name="unidad" onChange={cambiarCampo} required value={formulario.unidad}><option value="">Selecciona…</option>{unidades.map((item) => <option key={item.id} value={item.id}>{item.nombre} ({item.abreviatura})</option>)}</select>{mensajeCampo(errorApi, 'unidad') && <small className="field-error">{mensajeCampo(errorApi, 'unidad')}</small>}</label>
-              <label className="form-field"><span>Stock mínimo</span><input min="0" name="stock_min" onChange={cambiarCampo} required step="1" type="number" value={formulario.stock_min} />{mensajeCampo(errorApi, 'stock_min') && <small className="field-error">{mensajeCampo(errorApi, 'stock_min')}</small>}</label>
-              <label className="form-field"><span>Descripción</span><input name="descripcion" onChange={cambiarCampo} value={formulario.descripcion} /></label>
-            </div>
-            {categorias.length === 0 || unidades.length === 0 ? <p className="feedback-message error">Crea al menos una categoría y una unidad activa antes de registrar productos.</p> : null}
-            <div className="form-actions">
-              <button className="secondary-button" onClick={() => { setEditorVisible(false); setProductoEditando(null); setFormulario(formularioVacio) }} type="button">Cancelar</button>
-              <button className="primary-button" disabled={guardando || categorias.length === 0 || unidades.length === 0} type="submit">{guardando ? 'Guardando…' : 'Guardar producto'}</button>
-            </div>
-          </form>
-          {productoEditando && (
-            <div className="association-section">
-              <h3>Presentaciones y factores</h3>
-              {productoEditando.presentaciones?.length > 0 && (
-                <ul className="association-list">
-                  {productoEditando.presentaciones.map((item) => <li key={item.id}><span>{item.nombre}{item.activo ? '' : ' (inactiva)'}</span><strong>1 = {item.factor_conversion} {productoEditando.unidad}</strong></li>)}
-                </ul>
-              )}
-              {presentaciones.length > 0 ? (
-                <form className="association-form" onSubmit={guardarPresentacion}>
-                  <label className="form-field"><span>Presentación</span><select onChange={(event) => setPresentacionId(event.target.value)} required value={presentacionId}><option value="">Selecciona…</option>{presentaciones.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></label>
-                  <label className="form-field"><span>Factor de conversión</span><input min="0.0001" max="9999.9999" onChange={(event) => setFactor(event.target.value)} required step="0.0001" type="number" value={factor} /></label>
-                  <button className="secondary-button" type="submit">Guardar presentación</button>
-                </form>
-              ) : <p className="empty-state">No hay presentaciones activas en el catálogo.</p>}
-            </div>
-          )}
-        </section>
-      )}
+      <RegistroModal
+        abierto={modalVisible}
+        api={api}
+        categoriasIniciales={categorias}
+        onClose={cerrarModal}
+        onGuardado={() => cargar()}
+        onUnauthorized={onUnauthorized}
+        presentacionesIniciales={presentaciones}
+        registro={productoEditando}
+        tipo="productos"
+        unidadesIniciales={unidades}
+      />
 
       <section className="management-card">
         <div className="table-toolbar">
