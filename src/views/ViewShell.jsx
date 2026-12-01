@@ -5,13 +5,14 @@ export default function ViewShell({
   title,
   onNavigate,
   profileName,
+  rol,
   sessionError,
   topbarActions,
   children,
 }) {
   return (
     <main className="inventory-shell">
-      <Sidebar activeItem={activeItem} onNavigate={onNavigate} profileName={profileName} />
+      <Sidebar activeItem={activeItem} onNavigate={onNavigate} profileName={profileName} rol={rol} />
       <MainContent
         breadcrumbs={{ section: 'Inventario', page: title }}
         branch="Sucursal Torreón"

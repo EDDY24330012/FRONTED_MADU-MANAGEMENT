@@ -8,7 +8,11 @@
 
 Vite dirige las solicitudes `/api` al backend local. Si el API vive en otro origen, define `VITE_API_URL` con su URL base, incluyendo `/api`, y habilita el origen del frontend en Laravel. En producción también puedes servir `/api` en el mismo dominio.
 
-La sesión del frontend vive en memoria. Al recargar la página se vuelve a pedir el acceso. **Cerrar sesión** revoca el token actual en Laravel.
+La sesión usa `sessionStorage` para conservar el token al recargar la pestaña; Laravel sigue siendo la fuente de verdad para productos, catálogos y movimientos. **Cerrar sesión** revoca el token actual en Laravel y limpia la sesión local.
+
+El rol se recibe en el login. El administrador puede gestionar productos, catálogos, usuarios y ajustes; los demás roles consultan el inventario y registran entradas/salidas. Laravel vuelve a validar estos permisos en cada operación.
+
+El frontend incluye movimientos con saldos confirmados por la API, productos con alertas de stock mínimo, catálogos, administración de usuarios y reportes filtrables por periodo.
 
 La foto de almacén de la pantalla de acceso proviene del [prototipo de MADU](https://www.figma.com/proto/QooH8XDGz8NV638pHfENwx/MADU_Project?node-id=10-2).
 

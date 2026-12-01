@@ -22,11 +22,20 @@ export async function signIn(identificador, password) {
 }
 
 function sesionDe(data) {
-  if (typeof data?.token !== 'string' || !data.token || typeof data.usuario?.nombre !== 'string') {
+  const rol = typeof data?.usuario?.rol === 'string'
+    ? data.usuario.rol
+    : data?.usuario?.rol?.nombre
+  if (
+    typeof data?.token !== 'string'
+    || !data.token
+    || typeof data.usuario?.nombre !== 'string'
+    || typeof rol !== 'string'
+    || !rol.trim()
+  ) {
     throw new Error('El servidor devolvió una sesión inválida.')
   }
 
-  return { token: data.token, nombre: data.usuario.nombre, rol: data.usuario.rol?.nombre ?? null }
+  return { token: data.token, nombre: data.usuario.nombre, rol }
 }
 
 export async function signOut(token) {
