@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { Building2, Eye, EyeOff, LockKeyhole, LogIn } from 'lucide-react'
 import { cambiarPasswordTemporal, signIn } from './api/auth.js'
 
-export default function Login({ onLogin }) {
+export default function Login({ onLogin, initialError = '' }) {
+  const [error, setError] = useState(initialError)
   const [temporal, setTemporal] = useState(null)
   const [aviso, setAviso] = useState('')
-  const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
 
