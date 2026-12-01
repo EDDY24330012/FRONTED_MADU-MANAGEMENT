@@ -1,34 +1,78 @@
 import { useCallback, useMemo, useState } from 'react'
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
-import InventoryMovements from './Movements.jsx'
-import Login from './Login.jsx'
-import ProductManagement from './Products.jsx'
 import CatalogManagement from './Catalogs.jsx'
-import UserManagement from './Users.jsx'
-import InventoryReports from './Reports.jsx'
+import Login from './Login.jsx'
 import { signOut } from './api/auth.js'
 import { crearApiInventario } from './api/inventario.js'
-import MainContent from './components/MainContent.jsx'
-import Sidebar from './components/Sidebar.jsx'
+import ProductManagement from './Products.jsx'
+import InventoryReports from './Reports.jsx'
+import UserManagement from './Users.jsx'
+import RegistroUsuario from './RegistroUsuario.jsx'
+import ViewShell from './views/ViewShell.jsx'
+import DashboardView from './views/DashboardView.jsx'
+import InventoryMovements from './views/MovementsView.jsx'
+import PurchaseOrdersView from './views/PurchaseOrdersView.jsx'
+import SettingsView from './views/SettingsView.jsx'
 import './App.css'
 import './Login.css'
 import './Management.css'
+
+const viewPaths = {
+  'Panel principal': '/panel',
+  'Catálogo de productos': '/catalogo',
+  Productos: '/catalogo',
+  Catálogos: '/catalogos',
+  'Registro de movimientos': '/movimientos',
+  Movimientos: '/movimientos',
+  'Órdenes de compra/Proveedores': '/proveedores',
+  'Usuarios y permisos': '/usuarios',
+  'Usuarios y roles': '/usuarios',
+  'Nuevo usuario': '/usuarios/nuevo',
+  'Reportes y Auditoría': '/reportes',
+  'Existencias y reportes': '/reportes',
+  Configuración: '/configuracion',
+}
+
+function RequireSession({ session }) {
+  const location = useLocation()
+
+  if (!session) {
+    return <Navigate to="/login" replace state={{ from: location }} />
+  }
+
+  return <Outlet />
+}
+
+function InventoryModule({ activeItem, title, viewProps, children }) {
+  return (
+    <ViewShell activeItem={activeItem} title={title} {...viewProps}>
+      {children}
+    </ViewShell>
+  )
+}
 
 function App() {
   const [session, setSession] = useState(() => {
     const token = sessionStorage.getItem('madu_token')
     const nombre = sessionStorage.getItem('madu_nombre')
     const rol = sessionStorage.getItem('madu_rol')
-    if (token && nombre && ['administrador', 'colaborador'].includes(rol)) {
-      return { token, nombre, rol }
-    }
-
-    return null
+    return token && nombre && rol ? { token, nombre, rol } : null
   })
   const [logoutPending, setLogoutPending] = useState(false)
   const [logoutError, setLogoutError] = useState('')
   const [sessionError, setSessionError] = useState('')
-  const [activeView, setActiveView] = useState('movimientos')
+  const location = useLocation()
+  const navigate = useNavigate()
+  const api = useMemo(() => session ? crearApiInventario(session.token) : null, [session])
+
+  const handleUnauthorized = useCallback((error) => {
+    sessionStorage.removeItem('madu_token')
+    sessionStorage.removeItem('madu_nombre')
+    sessionStorage.removeItem('madu_rol')
+    setSessionError(error.message)
+    setSession(null)
+  }, [])
 
   async function handleLogout() {
     setLogoutPending(true)
@@ -40,7 +84,7 @@ function App() {
       sessionStorage.removeItem('madu_nombre')
       sessionStorage.removeItem('madu_rol')
       setSession(null)
-      setActiveView('movimientos')
+      navigate('/login', { replace: true })
     } catch (error) {
       setLogoutError(error.message)
     } finally {
@@ -48,60 +92,109 @@ function App() {
     }
   }
 
-  function handleLogin(nextSession) {
-    sessionStorage.setItem('madu_token', nextSession.token)
-    sessionStorage.setItem('madu_nombre', nextSession.nombre)
-    sessionStorage.setItem('madu_rol', nextSession.rol)
-    setSession(nextSession)
+  function handleLogin(newSession) {
+    sessionStorage.setItem('madu_token', newSession.token)
+    sessionStorage.setItem('madu_nombre', newSession.nombre)
+    sessionStorage.setItem('madu_rol', newSession.rol)
+    setSession(newSession)
+    setLogoutError('')
     setSessionError('')
+    const destination = location.state?.from
+    navigate(destination
+      ? `${destination.pathname}${destination.search}${destination.hash}`
+      : '/movimientos',
+    { replace: true })
   }
 
-  const handleUnauthorized = useCallback((error) => {
-    sessionStorage.removeItem('madu_token')
-    sessionStorage.removeItem('madu_nombre')
-    sessionStorage.removeItem('madu_rol')
-    setSessionError(error.message)
-    setSession(null)
-  }, [])
-
-  const sessionToken = session?.token
-  const api = useMemo(() => sessionToken ? crearApiInventario(sessionToken) : null, [sessionToken])
-
-  if (!session) {
-    return <Login initialError={sessionError} onLogin={handleLogin} />
+  const viewProps = {
+    onNavigate: (label) => navigate(viewPaths[label] ?? '/panel'),
+    profileName: session?.nombre ?? '',
+    rol: session?.rol,
+    sessionError: logoutError,
+    topbarActions: (
+      <>
+        {session?.rol === 'administrador' && (
+          <button className="session-logout" type="button" onClick={() => navigate('/usuarios/nuevo')}>Registrar usuario</button>
+        )}
+        <button className="session-logout" type="button" onClick={handleLogout} disabled={logoutPending}>
+          <LogOut size={15} aria-hidden="true" />
+          {logoutPending ? 'Cerrando sesión…' : 'Cerrar sesión'}
+        </button>
+      </>
+    ),
   }
-
-  const view = {
-    movimientos: <InventoryMovements api={api} onUnauthorized={handleUnauthorized} rol={session.rol} />,
-    productos: <ProductManagement api={api} onUnauthorized={handleUnauthorized} rol={session.rol} />,
-    catalogos: <CatalogManagement api={api} onUnauthorized={handleUnauthorized} rol={session.rol} />,
-    reportes: <InventoryReports api={api} onUnauthorized={handleUnauthorized} />,
-    usuarios: <UserManagement api={api} onUnauthorized={handleUnauthorized} />,
-  }[activeView]
+  const apiProps = { api, onUnauthorized: handleUnauthorized, rol: session?.rol }
 
   return (
-    <main className="inventory-shell">
-      <Sidebar
-        activeItem={activeView}
-        onNavigate={setActiveView}
-        profileName={session.nombre}
-        rol={session.rol}
+    <Routes>
+      <Route
+        path="/login"
+        element={session
+          ? <Navigate to="/movimientos" replace />
+          : <Login initialError={sessionError} onLogin={handleLogin} />}
       />
-      <MainContent
-        breadcrumbs={{ section: 'Inventario', page: activeView }}
-        branch="MADU"
-        topbarActions={
-          <button className="session-logout" type="button" onClick={handleLogout} disabled={logoutPending}>
-            <LogOut size={15} aria-hidden="true" />
-            {logoutPending ? 'Cerrando sesión…' : 'Cerrar sesión'}
-          </button>
-        }
-        footer={<footer className="page-footer"><span>© 2026 Distribuciones MADU</span><span>Inventario · API Laravel</span></footer>}
-      >
-        {logoutError && <p className="session-error" role="alert">{logoutError}</p>}
-        {view}
-      </MainContent>
-    </main>
+      <Route element={<RequireSession session={session} />}>
+        <Route path="/" element={<Navigate to="/movimientos" replace />} />
+        <Route path="/panel" element={<DashboardView {...viewProps} />} />
+        <Route
+          path="/catalogo"
+          element={(
+            <InventoryModule activeItem="Productos" title="Productos" viewProps={viewProps}>
+              <ProductManagement {...apiProps} />
+            </InventoryModule>
+          )}
+        />
+        <Route
+          path="/productos"
+          element={(
+            <InventoryModule activeItem="Productos" title="Productos" viewProps={viewProps}>
+              <ProductManagement {...apiProps} />
+            </InventoryModule>
+          )}
+        />
+        <Route
+          path="/catalogos"
+          element={(
+            <InventoryModule activeItem="Catálogos" title="Catálogos" viewProps={viewProps}>
+              <CatalogManagement {...apiProps} />
+            </InventoryModule>
+          )}
+        />
+        <Route
+          path="/movimientos"
+          element={(
+            <InventoryModule activeItem="Registro de movimientos" title="Movimientos" viewProps={viewProps}>
+              <InventoryMovements {...apiProps} />
+            </InventoryModule>
+          )}
+        />
+        <Route path="/proveedores" element={<PurchaseOrdersView {...viewProps} />} />
+        <Route
+          path="/usuarios"
+          element={(
+            <InventoryModule activeItem="Usuarios y permisos" title="Usuarios y permisos" viewProps={viewProps}>
+              <UserManagement {...apiProps} />
+            </InventoryModule>
+          )}
+        />
+        <Route
+          path="/usuarios/nuevo"
+          element={session?.rol === 'administrador'
+            ? <RegistroUsuario token={session.token} onClose={() => navigate('/usuarios')} />
+            : <Navigate to="/usuarios" replace />}
+        />
+        <Route
+          path="/reportes"
+          element={(
+            <InventoryModule activeItem="Reportes y Auditoría" title="Existencias y reportes" viewProps={viewProps}>
+              <InventoryReports {...apiProps} />
+            </InventoryModule>
+          )}
+        />
+        <Route path="/configuracion" element={<SettingsView {...viewProps} />} />
+        <Route path="*" element={<Navigate to="/movimientos" replace />} />
+      </Route>
+    </Routes>
   )
 }
 

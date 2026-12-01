@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Check, RefreshCw } from 'lucide-react'
-import { reportarError, mensajeCampo } from './inventario/errores.js'
+import { reportarError, mensajeCampo } from '../inventario/errores.js'
 
 const nombreTipo = { entrada: 'Entrada', salida: 'Salida', ajuste: 'Ajuste' }
 

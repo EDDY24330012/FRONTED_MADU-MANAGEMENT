@@ -1,13 +1,15 @@
-import { Activity, ArrowLeftRight, BookOpen, Package, ShieldCheck, Warehouse } from 'lucide-react'
+import { Activity, ArrowLeftRight, BookOpen, ClipboardList, LayoutDashboard, Package, Settings2, ShieldCheck, Warehouse } from 'lucide-react'
 
 const navItems = [
-  { id: 'movimientos', label: 'Movimientos', icon: ArrowLeftRight },
-  { id: 'productos', label: 'Productos', icon: Package },
-  { id: 'catalogos', label: 'Catálogos', icon: BookOpen },
-  { id: 'reportes', label: 'Existencias y reportes', icon: Activity },
+  { label: 'Panel principal', icon: LayoutDashboard },
+  { label: 'Productos', icon: Package },
+  { label: 'Catálogos', icon: BookOpen },
+  { label: 'Registro de movimientos', icon: ArrowLeftRight },
+  { label: 'Órdenes de compra/Proveedores', icon: ClipboardList },
+  { label: 'Reportes y Auditoría', icon: Activity },
 ]
 
-export default function Sidebar({ activeItem, profileName, rol, onNavigate }) {
+export default function Sidebar({ activeItem = 'Registro de movimientos', onNavigate, profileName, rol }) {
   const initials = profileName.trim().split(/\s+/).slice(0, 2).map((name) => name[0]).join('').toUpperCase()
 
   return (
@@ -19,14 +21,14 @@ export default function Sidebar({ activeItem, profileName, rol, onNavigate }) {
 
       <div className="workspace-label">OPERACIÓN</div>
       <nav className="side-nav" aria-label="Navegación principal">
-        {navItems.map(({ id, label, icon: Icon }) => {
-          const active = id === activeItem
+        {navItems.map(({ label, icon: Icon }) => {
+          const active = label === activeItem
           return (
             <button
               aria-current={active ? 'page' : undefined}
               className={`nav-item${active ? ' active' : ''}`}
-              key={id}
-              onClick={() => onNavigate(id)}
+              key={label}
+              onClick={() => onNavigate?.(label)}
               type="button"
             >
               <Icon size={17} strokeWidth={1.8} />
@@ -42,14 +44,24 @@ export default function Sidebar({ activeItem, profileName, rol, onNavigate }) {
           <div className="workspace-label management-label">ADMINISTRACIÓN</div>
           <nav className="side-nav" aria-label="Administración">
             <button
-              aria-current={activeItem === 'usuarios' ? 'page' : undefined}
-              className={`nav-item${activeItem === 'usuarios' ? ' active' : ''}`}
-              onClick={() => onNavigate('usuarios')}
+              aria-current={activeItem === 'Usuarios y permisos' ? 'page' : undefined}
+              className={`nav-item${activeItem === 'Usuarios y permisos' ? ' active' : ''}`}
+              onClick={() => onNavigate?.('Usuarios y permisos')}
               type="button"
             >
               <ShieldCheck size={17} strokeWidth={1.8} />
-              <span>Usuarios y roles</span>
-              {activeItem === 'usuarios' && <span className="nav-indicator" />}
+              <span>Usuarios y permisos</span>
+              {activeItem === 'Usuarios y permisos' && <span className="nav-indicator" />}
+            </button>
+            <button
+              aria-current={activeItem === 'Configuración' ? 'page' : undefined}
+              className={`nav-item${activeItem === 'Configuración' ? ' active' : ''}`}
+              onClick={() => onNavigate?.('Configuración')}
+              type="button"
+            >
+              <Settings2 size={17} strokeWidth={1.8} />
+              <span>Configuración</span>
+              {activeItem === 'Configuración' && <span className="nav-indicator" />}
             </button>
           </nav>
         </>

@@ -10,7 +10,7 @@ Vite dirige las solicitudes `/api` al backend local. Si el API vive en otro orig
 
 La sesión usa `sessionStorage` para conservar el token al recargar la pestaña; Laravel sigue siendo la fuente de verdad para productos, catálogos y movimientos. **Cerrar sesión** revoca el token actual en Laravel y limpia la sesión local.
 
-El rol se recibe en el login. El administrador puede gestionar productos, catálogos, usuarios y ajustes; el colaborador consulta el inventario y registra entradas/salidas. Laravel vuelve a validar estos permisos en cada operación.
+El rol se recibe en el login. El administrador puede gestionar productos, catálogos, usuarios y ajustes; los demás roles consultan el inventario y registran entradas/salidas. Laravel vuelve a validar estos permisos en cada operación.
 
 El frontend incluye movimientos con saldos confirmados por la API, productos con alertas de stock mínimo, catálogos, administración de usuarios y reportes filtrables por periodo.
 

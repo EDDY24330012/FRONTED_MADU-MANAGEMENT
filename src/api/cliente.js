@@ -1,11 +1,12 @@
 const urlApi = (import.meta.env?.VITE_API_URL || '/api').replace(/\/+$/, '')
 
 export class ErrorApi extends Error {
-  constructor(mensaje, { status = 0, errores = {} } = {}) {
+  constructor(mensaje, { status = 0, errores = {}, data = null } = {}) {
     super(mensaje)
     this.name = 'ErrorApi'
     this.status = status
     this.errores = errores
+    this.data = data
   }
 }
 
@@ -44,6 +45,7 @@ export async function solicitar(
     throw new ErrorApi(mensajeCampo || json?.message || mensajeError, {
       status: respuesta.status,
       errores,
+      data: json?.data,
     })
   }
 

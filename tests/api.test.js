@@ -8,7 +8,10 @@ test('el acceso conserva el contrato y el cierre tolera un token ya revocado', a
   const fetch = t.mock.method(globalThis, 'fetch', async (url, opciones) => {
     if (url === '/api/login') {
       assert.deepEqual(JSON.parse(opciones.body), { nombre: 'Operador', password: 'prueba' })
-      return Response.json({ success: true, data: { token: 'token-de-prueba', usuario: { nombre: 'Operador', rol: 'administrador' } } })
+      return Response.json({
+        success: true,
+        data: { token: 'token-de-prueba', usuario: { nombre: 'Operador', rol: { id: 1, nombre: 'administrador' } } },
+      })
     }
 
     assert.equal(url, '/api/logout')
