@@ -35,8 +35,8 @@ export default function PasswordRecoveryForm({ onClose, onReset }) {
       <fieldset disabled={pending}>
         {request ? <>
           <label className="login-field">
-            <span>Código de ocho dígitos</span>
-            <input name="codigo" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" maxLength={8} required />
+            <span>{['sms', 'llamada'].includes(request.metodo) ? 'Código del teléfono' : 'Código de ocho dígitos'}</span>
+            <input name="codigo" inputMode="numeric" autoComplete="one-time-code" pattern={['sms', 'llamada'].includes(request.metodo) ? '(?:[0-9]{6}|[0-9]{8})' : '[0-9]{8}'} maxLength={8} required />
           </label>
           {request.metodo === 'pregunta' && <label className="login-field">
             <span>¿Cuál es el nombre de un lugar que solo tú recuerdas?</span>
