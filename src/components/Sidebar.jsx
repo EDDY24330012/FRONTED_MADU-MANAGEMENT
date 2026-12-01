@@ -1,4 +1,4 @@
-import { Activity, ArrowLeftRight, BookOpen, LayoutDashboard, Package, ShieldCheck, Truck, Warehouse } from 'lucide-react'
+import { Activity, ArrowLeftRight, BookOpen, LayoutDashboard, Package, Settings2, ShieldCheck, Truck, Warehouse } from 'lucide-react'
 
 const navItems = [
   { label: 'Panel principal', icon: LayoutDashboard },
@@ -7,6 +7,7 @@ const navItems = [
   { label: 'Registro de movimientos', icon: ArrowLeftRight },
   { label: 'Proveedores', icon: Truck },
   { label: 'Reportes y Auditoría', icon: Activity },
+  { label: 'Configuración', icon: Settings2 },
 ]
 
 export default function Sidebar({ activeItem = 'Registro de movimientos', onNavigate, profileName, rol }) {
