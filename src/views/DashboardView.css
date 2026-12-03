@@ -90,22 +90,24 @@
 .main-button.danger-outline { background: #fff; border-color: #ebd1ce; color: #ae4a3e; }
 
 .main-metrics-grid { display: grid; gap: 14px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 18px; }
-.main-metric { background: #fff; border: 1px solid #e4e8ec; border-radius: 7px; min-height: 116px; padding: 15px 16px 13px; }
+.main-metric { background: #fff; border: 1px solid #e4e8ec; border-top: 3px solid #012340; border-radius: 7px; min-height: 116px; padding: 15px 16px 13px; }
 .main-metric-heading { align-items: center; color: #7e8995; display: flex; font-size: 9px; font-weight: 750; gap: 8px; justify-content: space-between; letter-spacing: .09em; }
-.main-metric-heading svg { color: #64806f; }
-.main-metric > strong { color: #142c40; display: block; font-size: 25px; letter-spacing: -.045em; line-height: 1.15; margin-top: 14px; }
+.main-metric-heading svg { color: #012340; }
+.main-metric > strong { color: #012340; display: block; font-size: 25px; letter-spacing: -.045em; line-height: 1.15; margin-top: 14px; }
 .main-metric-detail { color: #89939e; display: block; font-size: 10px; margin-top: 5px; }
-.main-metric.danger { background: #fffdfd; border-color: #f0dfdd; }
-.main-metric.danger .main-metric-heading, .main-metric.danger .main-metric-heading svg, .main-metric.danger > strong { color: #b9473d; }
-.main-metric.green .main-metric-heading svg, .main-metric.green > strong { color: #087746; }
-.main-metric.blue .main-metric-heading svg { color: #47768c; }
+.main-metric.danger { background: #fffdfd; border-color: #f0dfdd; border-top-color: #c44438; }
+.main-metric.danger .main-metric-heading, .main-metric.danger .main-metric-heading svg, .main-metric.danger > strong { color: #c44438; }
+.main-metric.green { border-top-color: #087342; }
+.main-metric.green .main-metric-heading svg, .main-metric.green > strong { color: #087342; }
+.main-metric.blue { border-top-color: #1f60a3; }
+.main-metric.blue .main-metric-heading svg, .main-metric.blue > strong { color: #1f60a3; }
 
-.warehouse-status { align-items: center; background: #fff; border: 1px solid #e4e8ec; border-radius: 6px; display: flex; gap: 18px; margin-bottom: 16px; padding: 12px 15px; }
-.warehouse-status > div:first-child { align-items: center; color: #687586; display: flex; flex: 0 0 225px; font-size: 10px; gap: 8px; }
-.warehouse-status strong { color: #354658; font-weight: 650; }
-.warehouse-dot { background: #17824c; border-radius: 50%; height: 7px; width: 7px; }
-.capacity-track { background: #e9eeeb; border-radius: 12px; flex: 1; height: 7px; overflow: hidden; }
-.capacity-track span { background: #16814f; border-radius: inherit; display: block; height: 100%; width: 78%; }
+.warehouse-status { align-items: center; background: #012340; border: 1px solid #0b3356; border-radius: 7px; color: #fff; display: flex; gap: 18px; margin-bottom: 16px; padding: 12px 16px; }
+.warehouse-status > div:first-child { align-items: center; color: #c5d3df; display: flex; flex: 0 0 225px; font-size: 10px; gap: 8px; }
+.warehouse-status strong { color: #fff; font-weight: 650; }
+.warehouse-dot { background: #28c279; border-radius: 50%; height: 7px; width: 7px; }
+.capacity-track { background: rgba(255, 255, 255, 0.16); border-radius: 12px; flex: 1; height: 7px; overflow: hidden; }
+.capacity-track span { background: #20a866; border-radius: inherit; display: block; height: 100%; width: 78%; }
 
 .main-surface { background: #fff; border: 1px solid #e4e8ec; border-radius: 7px; min-width: 0; }
 .dashboard-lower-grid { align-items: start; display: grid; gap: 16px; grid-template-columns: minmax(0, 1.55fr) minmax(310px, .9fr); }
@@ -119,8 +121,10 @@
 .icon-action:hover { background: #f7f9f8; color: #1b6340; }
 .main-table-wrap { overflow-x: auto; width: 100%; }
 .main-table { border-collapse: collapse; min-width: 600px; text-align: left; width: 100%; }
-.main-table thead { background: #f7f8f9; }
-.main-table th { color: #7c8793; font-size: 8px; font-weight: 750; letter-spacing: .08em; padding: 10px 9px; text-transform: uppercase; white-space: nowrap; }
+.main-table thead { background: #012340; }
+.main-table th { color: #fff; font-size: 8px; font-weight: 750; letter-spacing: .08em; padding: 10px 9px; text-transform: uppercase; white-space: nowrap; }
+.main-table th:first-child { border-top-left-radius: 5px; }
+.main-table th:last-child { border-top-right-radius: 5px; }
 .main-table td { border-bottom: 1px solid #edf0f2; color: #445365; font-size: 10px; padding: 11px 9px; vertical-align: middle; }
 .main-table tbody tr:last-child td { border-bottom: 0; }
 .main-table td strong, .main-table td small { display: block; }

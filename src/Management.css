@@ -21,7 +21,7 @@
 }
 
 .management-eyebrow {
-  color: #16814f;
+  color: #087342;
   display: block;
   font-size: 9px;
   font-weight: 700;
@@ -30,6 +30,7 @@
 }
 
 .management-heading h1 {
+  color: #012340;
   margin: 0;
 }
 
@@ -50,7 +51,7 @@
 
 .management-card h2,
 .association-section h3 {
-  color: #203348;
+  color: #012340;
   font-size: 15px;
   margin: 0;
 }
@@ -90,21 +91,24 @@
 .form-field select,
 .form-field textarea,
 .filter-control select {
-  background: #fff;
+  background: #f6f8fa;
   border: 1px solid #dfe5e9;
-  border-radius: 4px;
-  color: #263649;
+  border-radius: 6px;
+  color: #182331;
   min-height: 36px;
   outline: 0;
-  padding: 7px 9px;
+  padding: 7px 10px;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
   width: 100%;
 }
 
 .form-field input:focus,
 .form-field select:focus,
+.form-field textarea:focus,
 .filter-control select:focus {
-  border-color: #83a991;
-  box-shadow: 0 0 0 2px #1b83501c;
+  background: #fff;
+  border-color: #087342;
+  box-shadow: 0 0 0 3px rgba(8, 115, 66, 0.14);
 }
 
 .primary-button,
@@ -220,13 +224,31 @@
 }
 
 .data-table th {
-  background: #f7f9fa;
-  color: #75818d;
+  background: #012340;
+  border-bottom: 1px solid #0c3558;
+  color: #fff;
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.06em;
   padding: 11px 10px;
   text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.data-table th:first-child {
+  border-top-left-radius: 5px;
+}
+
+.data-table th:last-child {
+  border-top-right-radius: 5px;
+}
+
+.data-table tbody tr {
+  transition: background-color 0.12s ease;
+}
+
+.data-table tbody tr:hover {
+  background: #f7fbf8;
 }
 
 .data-table td {
@@ -307,8 +329,13 @@
 .status-pill.activo,
 .status-pill.entrada,
 .status-pill.administrador {
-  background: #eef7f1;
-  color: #347153;
+  background: #e4f6ea;
+  color: #0c7442;
+}
+
+.status-pill.salida {
+  background: #e8f2fc;
+  color: #1f60a3;
 }
 
 .status-pill.bajo,
@@ -317,10 +344,9 @@
   color: #9a6c16;
 }
 
-.status-pill.inactivo,
-.status-pill.salida {
-  background: #fff1ef;
-  color: #a63b32;
+.status-pill.inactivo {
+  background: #fdeceb;
+  color: #b63d35;
 }
 
 .row-actions {
@@ -340,6 +366,11 @@
 
 .text-button.danger {
   color: #b13d34;
+}
+
+.text-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
 }
 
 .icon-action {
@@ -407,8 +438,9 @@
 }
 
 .catalog-tab.selected {
-  border-bottom-color: #16814f;
-  color: #087342;
+  border-bottom-color: #012340;
+  color: #012340;
+  font-weight: 700;
 }
 
 .report-stats {
@@ -420,10 +452,15 @@
 .stat-card {
   background: #fff;
   border: 1px solid #e4e8ec;
-  border-radius: 6px;
+  border-top: 3px solid #012340;
+  border-radius: 7px;
   display: grid;
   gap: 8px;
   padding: 15px;
+}
+
+.stat-card:first-child {
+  border-top-color: #087342;
 }
 
 .stat-card span {
@@ -432,12 +469,20 @@
 }
 
 .stat-card strong {
-  color: #17314a;
+  color: #012340;
   font-size: 21px;
 }
 
+.stat-card:first-child strong {
+  color: #087342;
+}
+
+.stat-card.warning {
+  border-top-color: #c44438;
+}
+
 .stat-card.warning strong {
-  color: #a66c13;
+  color: #c44438;
 }
 
 .report-filters {
