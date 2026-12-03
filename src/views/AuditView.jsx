@@ -63,7 +63,13 @@ export default function AuditView({ api, onUnauthorized, onNavigate, ...shellPro
   })), filtros)
 
   function cambiarFiltro(event) {
-    setFiltros((actuales) => ({ ...actuales, [event.target.name]: event.target.value }))
+    const { name, value } = event.target
+    setFiltros((actuales) => ({ ...actuales, [name]: value }))
+    setError('')
+    if (pagina !== 1) {
+      setCargando(true)
+      setPagina(1)
+    }
   }
 
   function cambiarPorPagina(event) {
@@ -109,7 +115,7 @@ export default function AuditView({ api, onUnauthorized, onNavigate, ...shellPro
             <label className="form-field"><span>Hasta</span><input name="hasta" onChange={cambiarFiltro} type="date" value={filtros.hasta} /></label>
             {Object.values(filtros).some(Boolean) && <button className="text-button" onClick={limpiarFiltros} type="button">Limpiar filtros</button>}
           </div>
-          <p className="audit-filter-note">Los filtros se aplican a la página recibida. El contrato actual de la API admite paginación, pero no filtros globales.</p>
+          <p className="audit-filter-note">Los filtros se aplican a la página recibida y al cambiarlos se vuelve a la primera página. El contrato actual de la API admite paginación, pero no filtros globales.</p>
 
           {cargando ? <p className="empty-state" role="status">Cargando auditorías…</p> : auditoriasFiltradas.length === 0 ? (
             <p className="empty-state">{auditorias.length === 0 ? 'No hay registros de auditoría.' : 'No hay registros para los filtros seleccionados en esta página.'}</p>

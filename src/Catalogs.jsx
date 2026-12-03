@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import RegistroModal from './components/RegistroModal.jsx'
 import { reportarError } from './inventario/errores.js'
@@ -20,6 +20,10 @@ export default function CatalogManagement({ api, onUnauthorized, rol, tipoInicia
   const [proveedorAbierto, setProveedorAbierto] = useState(null)
   const [productosProveedor, setProductosProveedor] = useState([])
   const [cargandoProductosProveedor, setCargandoProductosProveedor] = useState(false)
+  const [errorProductosProveedor, setErrorProductosProveedor] = useState('')
+  const solicitudProductosRef = useRef(0)
+  const controladorProductosRef = useRef(null)
+  const cacheProductosProveedorRef = useRef(new Map())
   const esAdmin = rol === 'administrador'
 
   async function cargar(signal) {
@@ -53,6 +57,8 @@ export default function CatalogManagement({ api, onUnauthorized, rol, tipoInicia
     }
   }, [api, onUnauthorized, tipo])
 
+  useEffect(() => () => controladorProductosRef.current?.abort(), [])
+
   function nuevoRegistro() {
     setEditando(null)
     setError('')
@@ -72,21 +78,42 @@ export default function CatalogManagement({ api, onUnauthorized, rol, tipoInicia
 
   async function verProductos(registro) {
     if (String(proveedorAbierto) === String(registro.id)) {
+      controladorProductosRef.current?.abort()
+      controladorProductosRef.current = null
+      solicitudProductosRef.current += 1
       setProveedorAbierto(null)
       setProductosProveedor([])
+      setErrorProductosProveedor('')
+      setCargandoProductosProveedor(false)
       return
     }
 
+    controladorProductosRef.current?.abort()
+    const controlador = new AbortController()
+    const solicitud = solicitudProductosRef.current + 1
+    solicitudProductosRef.current = solicitud
+    controladorProductosRef.current = controlador
+    const cache = cacheProductosProveedorRef.current
+    const claveProveedor = String(registro.id)
     setProveedorAbierto(registro.id)
-    setProductosProveedor([])
-    setError('')
+    setProductosProveedor(cache.get(claveProveedor) ?? [])
+    setErrorProductosProveedor('')
     setCargandoProductosProveedor(true)
     try {
-      setProductosProveedor(await api.proveedores.productos(registro.id))
+      const resultado = await api.proveedores.productos(registro.id, controlador.signal)
+      if (controlador.signal.aborted || solicitudProductosRef.current !== solicitud) return
+      if (!Array.isArray(resultado)) throw new TypeError('La API devolvió productos asociados con un formato inválido.')
+      cache.set(claveProveedor, resultado)
+      setProductosProveedor(resultado)
     } catch (requestError) {
-      reportarError(requestError, onUnauthorized, setError)
+      if (!controlador.signal.aborted && solicitudProductosRef.current === solicitud) {
+        reportarError(requestError, onUnauthorized, setErrorProductosProveedor)
+      }
     } finally {
-      setCargandoProductosProveedor(false)
+      if (!controlador.signal.aborted && solicitudProductosRef.current === solicitud) {
+        setCargandoProductosProveedor(false)
+        controladorProductosRef.current = null
+      }
     }
   }
 
@@ -138,7 +165,19 @@ export default function CatalogManagement({ api, onUnauthorized, rol, tipoInicia
               aria-selected={tipo === id}
               className={`catalog-tab${tipo === id ? ' selected' : ''}`}
               key={id}
-              onClick={() => { setCargando(true); setTipo(id); cerrarModal(); setError('') }}
+              onClick={() => {
+                controladorProductosRef.current?.abort()
+                controladorProductosRef.current = null
+                solicitudProductosRef.current += 1
+                setProveedorAbierto(null)
+                setProductosProveedor([])
+                setCargandoProductosProveedor(false)
+                setErrorProductosProveedor('')
+                setCargando(true)
+                setTipo(id)
+                cerrarModal()
+                setError('')
+              }}
               role="tab"
               type="button"
             >
@@ -169,8 +208,11 @@ export default function CatalogManagement({ api, onUnauthorized, rol, tipoInicia
                       <tr className="supplier-products-row">
                         <td colSpan={4}>
                           <strong>Productos asociados a {registro.nombre}</strong>
-                          {cargandoProductosProveedor ? <p className="empty-state" role="status">Cargando productos…</p> : productosProveedor.length === 0 ? (
+                          {errorProductosProveedor && <p className="feedback-message error" role="alert">{errorProductosProveedor}</p>}
+                          {cargandoProductosProveedor && productosProveedor.length === 0 ? <p className="empty-state" role="status">Cargando productos…</p> : productosProveedor.length === 0 ? (
+                            errorProductosProveedor ? null : (
                             <p className="empty-state">Este proveedor no tiene productos asociados.</p>
+                            )
                           ) : (
                             <ul className="supplier-products-list">
                               {productosProveedor.map((producto) => (

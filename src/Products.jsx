@@ -2,13 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { Plus, Search } from 'lucide-react'
 import RegistroModal from './components/RegistroModal.jsx'
 import { reportarError } from './inventario/errores.js'
+import { estaActivo, filtrarProductosInventario, requiereConsultaProductos } from './inventario/filtros.js'
 
 function saldo(valor) {
   return Number(valor ?? 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
-
-function estaActivo(producto) {
-  return producto.activo === true || producto.activo === 1 || producto.activo === '1' || producto.activo === 'true'
 }
 
 export default function ProductManagement({ api, onUnauthorized, rol }) {
@@ -48,13 +45,14 @@ export default function ProductManagement({ api, onUnauthorized, rol }) {
         api.presentaciones.listar(signal),
         api.proveedores.listar(signal),
       ])
+      if (signal?.aborted) return
       setProductos(listaProductos)
       setCategorias(listaCategorias.filter((item) => item.activo))
       setUnidades(listaUnidades.filter((item) => item.activo))
       setPresentaciones(listaPresentaciones.filter((item) => item.activo))
       setProveedores(listaProveedores.filter((item) => item.activo))
     } catch (requestError) {
-      if (requestError?.name !== 'AbortError') {
+      if (!signal?.aborted && requestError?.name !== 'AbortError') {
         setProductos([])
         reportarError(requestError, onUnauthorized, setError)
       }
@@ -125,23 +123,20 @@ export default function ProductManagement({ api, onUnauthorized, rol }) {
     }
   }
 
-  const productosFiltrados = productos.filter((producto) => {
-    const activo = estaActivo(producto)
-    const saldoActual = Number(producto.saldo_actual)
-    const minimo = Number(producto.stock_min ?? 0)
-    const bajoMinimo = activo && Number.isFinite(saldoActual) && saldoActual <= minimo
-    const coincideEstado = !filtros.estado || (filtros.estado === 'activo' ? activo : !activo)
-    const coincideStock = !filtros.stock || (filtros.stock === 'bajo' ? bajoMinimo : activo && !bajoMinimo)
-    return coincideEstado && coincideStock
-  })
+  const productosFiltrados = filtrarProductosInventario(productos, filtros)
 
   function cambiarFiltro(event) {
-    setCargando(true)
-    setFiltros((actuales) => ({ ...actuales, [event.target.name]: event.target.value }))
+    const { name, value } = event.target
+    if (requiereConsultaProductos(name)) setCargando(true)
+    setError('')
+    setFiltros((actuales) => ({ ...actuales, [name]: value }))
   }
 
   function limpiarFiltros() {
-    setCargando(true)
+    if (Object.entries(filtros).some(([nombre, valor]) => valor && requiereConsultaProductos(nombre))) {
+      setCargando(true)
+    }
+    setError('')
     setFiltros({ busqueda: '', codigo: '', categoria_id: '', proveedor_id: '', presentacion_id: '', estado: '', stock: '' })
   }
 
@@ -184,10 +179,8 @@ export default function ProductManagement({ api, onUnauthorized, rol }) {
           {Object.values(filtros).some(Boolean) && <button className="text-button" onClick={limpiarFiltros} type="button">Limpiar filtros</button>}
           <span className="result-count">{productosFiltrados.length} productos</span>
         </div>
-        {cargando ? <p className="empty-state" role="status">Cargando productos…</p> : productos.length === 0 ? (
-          <p className="empty-state">No hay productos registrados.</p>
-        ) : productosFiltrados.length === 0 ? (
-          <p className="empty-state">No hay productos que coincidan con la búsqueda y el filtro.</p>
+        {cargando ? <p className="empty-state" role="status">Cargando productos…</p> : productosFiltrados.length === 0 ? (
+          <p className="empty-state">{productos.length === 0 && !Object.values(filtros).some(Boolean) ? 'No hay productos registrados.' : 'No hay productos que coincidan con la búsqueda y el filtro.'}</p>
         ) : (
           <div className="table-scroll">
             <table className="data-table">

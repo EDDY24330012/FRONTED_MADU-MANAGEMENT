@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { filtrarMovimientos } from './inventario/filtros.js'
 import { reportarError } from './inventario/errores.js'
-import { resumirReporteInventario } from './inventario/reportes.js'
+import { resumirMovimientosInventario, resumirReporteInventario } from './inventario/reportes.js'
 
 function saldo(valor) {
   return Number(valor ?? 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -22,6 +22,7 @@ export default function InventoryReports({ api, onUnauthorized, onNavigate, rol 
   const [cargando, setCargando] = useState(true)
   const [cargandoHistorial, setCargandoHistorial] = useState(true)
   const [error, setError] = useState('')
+  const [intentoReporte, setIntentoReporte] = useState(0)
   const [periodo, setPeriodo] = useState(() => {
     const hoy = hoyLocal()
     return { desde: inicioMes(hoy), hasta: hoy }
@@ -53,7 +54,7 @@ export default function InventoryReports({ api, onUnauthorized, onNavigate, rol 
 
     void cargarReporte()
     return () => controlador.abort()
-  }, [api, onUnauthorized, periodo])
+  }, [api, intentoReporte, onUnauthorized, periodo])
 
   useEffect(() => {
     const controlador = new AbortController()
@@ -78,10 +79,15 @@ export default function InventoryReports({ api, onUnauthorized, onNavigate, rol 
 
     void cargarHistorial()
     return () => controlador.abort()
-  }, [api, onUnauthorized, periodo, filtros.productoId, filtros.tipo])
+  }, [api, intentoReporte, onUnauthorized, periodo, filtros.productoId, filtros.tipo])
 
   const resumen = useMemo(() => resumirReporteInventario(reporte, filtros), [reporte, filtros])
-  const movimientosFiltrados = filtrarMovimientos(movimientos, { busqueda: filtros.busqueda })
+  const movimientosFiltrados = filtrarMovimientos(movimientos, {
+    busqueda: filtros.busqueda,
+    productoId: filtros.productoId,
+    tipo: filtros.tipo,
+  })
+  const resumenMovimientos = resumirMovimientosInventario(movimientosFiltrados)
 
   function cambiarPeriodo(event) {
     setPeriodoBorrador((actual) => ({ ...actual, [event.target.name]: event.target.value }))
@@ -98,28 +104,23 @@ export default function InventoryReports({ api, onUnauthorized, onNavigate, rol 
     setCargandoHistorial(true)
     setReporte(null)
     setPeriodo(periodoBorrador)
+    setIntentoReporte((actual) => actual + 1)
   }
 
   function cambiarFiltro(event) {
-    if (event.target.name !== 'busqueda') setCargandoHistorial(true)
-    setFiltros((actuales) => ({ ...actuales, [event.target.name]: event.target.value }))
+    const { name, value } = event.target
+    if (name !== 'busqueda') setCargandoHistorial(true)
+    setError('')
+    setFiltros((actuales) => ({ ...actuales, [name]: value }))
   }
 
   function limpiarFiltros() {
-    setCargandoHistorial(true)
+    if (filtros.productoId || filtros.tipo) setCargandoHistorial(true)
+    setError('')
     setFiltros({ productoId: '', tipo: '', busqueda: '' })
   }
 
-  const cantidadesFiltradas = resumen.cantidades.filter((fila) => (
-    !filtros.tipo || fila.tipo === filtros.tipo
-  ))
-  const resumenFiltrado = cantidadesFiltradas.reduce((totales, fila) => {
-    if (fila.tipo === 'entrada') totales.entradas += Number(fila.movimientos) || 0
-    if (fila.tipo === 'salida') totales.salidas += Number(fila.movimientos) || 0
-    if (fila.tipo === 'ajuste') totales.ajustes += Number(fila.movimientos) || 0
-    return totales
-  }, { entradas: 0, salidas: 0, ajustes: 0 })
-  const totalMovimientos = resumenFiltrado.entradas + resumenFiltrado.salidas + resumenFiltrado.ajustes
+  const cantidadesFiltradas = resumenMovimientos.cantidades
 
   return (
     <section className="management-page">
@@ -144,13 +145,13 @@ export default function InventoryReports({ api, onUnauthorized, onNavigate, rol 
         <button className="primary-button" disabled={cargando} type="submit">{cargando ? 'Consultando…' : 'Consultar periodo'}</button>
       </form>
 
-      {cargando ? <p className="empty-state" role="status">Cargando reporte de inventario…</p> : reporte && (
+      {cargando || cargandoHistorial ? <p className="empty-state" role="status">Cargando reporte de inventario…</p> : reporte && (
         <>
           <div className="report-stats">
-            <article className="stat-card"><span>Entradas</span><strong>{resumenFiltrado.entradas}</strong></article>
-            <article className="stat-card"><span>Salidas</span><strong>{resumenFiltrado.salidas}</strong></article>
-            <article className="stat-card"><span>Ajustes</span><strong>{resumenFiltrado.ajustes}</strong></article>
-            <article className="stat-card"><span>Total de movimientos</span><strong>{totalMovimientos}</strong></article>
+            <article className="stat-card"><span>Entradas</span><strong>{resumenMovimientos.movimientos.entradas}</strong></article>
+            <article className="stat-card"><span>Salidas</span><strong>{resumenMovimientos.movimientos.salidas}</strong></article>
+            <article className="stat-card"><span>Ajustes</span><strong>{resumenMovimientos.movimientos.ajustes}</strong></article>
+            <article className="stat-card"><span>Total de movimientos</span><strong>{resumenMovimientos.movimientos.total}</strong></article>
             <article className="stat-card"><span>Productos activos</span><strong>{resumen.productos.length}</strong></article>
             <article className={`stat-card${resumen.productosEnMinimo.length ? ' warning' : ''}`}><span>Existencia baja</span><strong>{resumen.productosEnMinimo.length}</strong></article>
           </div>
@@ -162,7 +163,7 @@ export default function InventoryReports({ api, onUnauthorized, onNavigate, rol 
             <div className="report-filters">
               <label className="form-field"><span>Producto</span><select name="productoId" onChange={cambiarFiltro} value={filtros.productoId}><option value="">Todos</option>{(reporte.existencias ?? []).map((producto) => <option key={producto.id} value={producto.id}>{producto.nombre}</option>)}</select></label>
               <label className="form-field"><span>Tipo</span><select name="tipo" onChange={cambiarFiltro} value={filtros.tipo}><option value="">Todos</option><option value="entrada">Entrada</option><option value="salida">Salida</option><option value="ajuste">Ajuste</option></select></label>
-              {(filtros.productoId || filtros.tipo) && <button className="text-button" onClick={limpiarFiltros} type="button">Limpiar filtros</button>}
+              {Object.values(filtros).some(Boolean) && <button className="text-button" onClick={limpiarFiltros} type="button">Limpiar filtros</button>}
             </div>
             {cantidadesFiltradas.length === 0 ? <p className="empty-state">No hay movimientos para los filtros seleccionados en este periodo.</p> : (
               <div className="table-scroll">
