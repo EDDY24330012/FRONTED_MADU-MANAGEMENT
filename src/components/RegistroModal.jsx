@@ -122,17 +122,20 @@ function RegistroModalContenido({
   categoriasIniciales,
   unidadesIniciales,
   presentacionesIniciales,
+  proveedoresIniciales,
 }) {
   const config = CONFIGURACIONES[tipo]
   const IconoModal = config.icono
   const necesitaCatalogosProducto =
     tipo === 'productos' &&
-    (!categoriasIniciales || !unidadesIniciales || (Boolean(registro) && !presentacionesIniciales))
+    (!categoriasIniciales || !unidadesIniciales || !proveedoresIniciales || (Boolean(registro) && !presentacionesIniciales))
+  const necesitaProveedoresAsociados = tipo === 'productos' && Boolean(registro)
 
   const [catalogos, setCatalogos] = useState(() => ({
     categorias: filtrarActivos(categoriasIniciales),
     unidades: filtrarActivos(unidadesIniciales),
     presentaciones: filtrarActivos(presentacionesIniciales),
+    proveedores: filtrarActivos(proveedoresIniciales),
   }))
   const [formulario, setFormulario] = useState(() =>
     crearEstadoInicial(tipo, registro, {
@@ -141,16 +144,19 @@ function RegistroModalContenido({
     }),
   )
   const [detalleProducto, setDetalleProducto] = useState(registro)
+  const [proveedoresAsociados, setProveedoresAsociados] = useState(registro?.proveedores ?? [])
+  const [proveedorId, setProveedorId] = useState('')
+  const [productoPersistido, setProductoPersistido] = useState(null)
   const [presentacionId, setPresentacionId] = useState('')
   const [factor, setFactor] = useState('1')
-  const [cargandoOpciones, setCargandoOpciones] = useState(necesitaCatalogosProducto)
+  const [cargandoOpciones, setCargandoOpciones] = useState(necesitaCatalogosProducto || necesitaProveedoresAsociados)
   const [guardando, setGuardando] = useState(false)
   const [guardandoPresentacion, setGuardandoPresentacion] = useState(false)
   const [error, setError] = useState('')
   const [errorApi, setErrorApi] = useState(null)
 
   useEffect(() => {
-    if (!necesitaCatalogosProducto) return
+    if (!necesitaCatalogosProducto && !necesitaProveedoresAsociados) return
 
     const controlador = new AbortController()
     let activo = true
@@ -161,15 +167,19 @@ function RegistroModalContenido({
       presentacionesIniciales || !registro
         ? Promise.resolve(presentacionesIniciales ?? [])
         : api.presentaciones.listar(controlador.signal),
+      proveedoresIniciales ? Promise.resolve(proveedoresIniciales) : api.proveedores.listar(controlador.signal),
+      registro ? api.productos.proveedores(registro.id, controlador.signal) : Promise.resolve([]),
     ])
-      .then(([cats, unis, pres]) => {
+      .then(([cats, unis, pres, provs, asociados]) => {
         if (!activo) return
         const listas = {
           categorias: filtrarActivos(cats),
           unidades: filtrarActivos(unis),
           presentaciones: filtrarActivos(pres),
+          proveedores: filtrarActivos(provs),
         }
         setCatalogos(listas)
+        setProveedoresAsociados(asociados)
         if (!registro) {
           setFormulario((actual) => ({
             ...actual,
@@ -193,12 +203,14 @@ function RegistroModalContenido({
     }
   }, [
     necesitaCatalogosProducto,
+    necesitaProveedoresAsociados,
     api,
     onUnauthorized,
     registro,
     categoriasIniciales,
     unidadesIniciales,
     presentacionesIniciales,
+    proveedoresIniciales,
   ])
 
   useEffect(() => {
@@ -218,6 +230,8 @@ function RegistroModalContenido({
 
   const tituloModal = registro
     ? `Editar ${registro.nombre}`
+    : productoPersistido
+      ? `Editar ${productoPersistido.nombre}`
     : tipo === 'productos'
       ? 'Registrar Nuevo Producto'
       : `Nuevo registro · ${config.titulo}`
@@ -241,9 +255,28 @@ function RegistroModalContenido({
     const datos = construirPayload(tipo, formulario, registro)
 
     try {
-      const resultado = registro
-        ? await api[tipo].actualizar(registro.id, datos)
+      const registroExistente = registro ?? productoPersistido
+      const resultado = registroExistente
+        ? await api[tipo].actualizar(registroExistente.id, datos)
         : await api[tipo].crear(datos)
+
+      if (tipo === 'productos') {
+        setProductoPersistido(resultado)
+        const proveedoresActuales = await api.productos.proveedores(resultado.id)
+        const idsActuales = new Set(proveedoresActuales.map((item) => String(item.id)))
+        const idsDeseados = new Set(proveedoresAsociados.map((item) => String(item.id)))
+
+        for (const proveedorActual of proveedoresActuales) {
+          if (!idsDeseados.has(String(proveedorActual.id))) {
+            await api.productos.retirarProveedor(resultado.id, proveedorActual.id)
+          }
+        }
+        for (const proveedorDeseado of proveedoresAsociados) {
+          if (!idsActuales.has(String(proveedorDeseado.id))) {
+            await api.productos.asociarProveedor(resultado.id, proveedorDeseado.id)
+          }
+        }
+      }
 
       await onGuardado?.(resultado, tipo)
       onClose()
@@ -273,6 +306,13 @@ function RegistroModalContenido({
     } finally {
       setGuardandoPresentacion(false)
     }
+  }
+
+  function agregarProveedor() {
+    const proveedor = catalogos.proveedores.find((item) => String(item.id) === proveedorId)
+    if (!proveedor || proveedoresAsociados.some((item) => String(item.id) === String(proveedor.id))) return
+    setProveedoresAsociados((actuales) => [...actuales, proveedor])
+    setProveedorId('')
   }
 
   return (
@@ -398,6 +438,63 @@ function RegistroModalContenido({
             </button>
           </div>
         </form>
+
+        {tipo === 'productos' && (
+          <div className="association-section">
+            <h3 className="modal-section-heading">PROVEEDORES ASOCIADOS</h3>
+            {proveedoresAsociados.length > 0 ? (
+              <ul className="association-list">
+                {proveedoresAsociados.map((proveedor) => (
+                  <li key={proveedor.id}>
+                    <span>{proveedor.nombre}{proveedor.activo ? '' : ' (inactivo)'}</span>
+                    <button
+                      aria-label={`Quitar proveedor ${proveedor.nombre}`}
+                      className="text-button danger"
+                      disabled={guardando}
+                      onClick={() => setProveedoresAsociados((actuales) =>
+                        actuales.filter((item) => String(item.id) !== String(proveedor.id)))}
+                      type="button"
+                    >
+                      Quitar
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="empty-state">No hay proveedores asociados.</p>}
+            <div className="association-form">
+              <label className="form-field">
+                <span>Agregar proveedor</span>
+                <select
+                  disabled={guardando || catalogos.proveedores.length === 0}
+                  onChange={(event) => setProveedorId(event.target.value)}
+                  value={proveedorId}
+                >
+                  <option value="">Selecciona…</option>
+                  {catalogos.proveedores
+                    .filter((item) => !proveedoresAsociados.some((asociado) => String(asociado.id) === String(item.id)))
+                    .map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
+                </select>
+              </label>
+              <button
+                className="secondary-button"
+                disabled={guardando || !proveedorId}
+                onClick={agregarProveedor}
+                type="button"
+              >
+                Agregar
+              </button>
+            </div>
+            {mensajeCampo(errorApi, 'proveedor') && (
+              <small className="field-error" role="alert">{mensajeCampo(errorApi, 'proveedor')}</small>
+            )}
+            {catalogos.proveedores.length === 0 && (
+              <p className="empty-state">No hay proveedores activos disponibles.</p>
+            )}
+            {!registro && !productoPersistido && (
+              <small>Las asociaciones se guardan al guardar el producto.</small>
+            )}
+          </div>
+        )}
 
         {tipo === 'productos' && detalleProducto && (
           <div className="modal-body modal-association-wrap">

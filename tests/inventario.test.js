@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { filtrarMovimientos, filtrarProductos } from '../src/inventario/filtros.js'
+import { filtrarAuditorias, filtrarMovimientos, filtrarProductos } from '../src/inventario/filtros.js'
 import { ErrorMovimiento, prepararMovimiento } from '../src/inventario/movimientos.js'
+import { resumirReporteInventario } from '../src/inventario/reportes.js'
 
 const producto = {
   id: 3,
@@ -92,4 +93,66 @@ test('el historial filtra fechas inclusivas y combina tipo con búsqueda', () =>
   assert.deepEqual(filtrarMovimientos(movimientos, {
     tipo: 'ajuste', desde: '2026-11-28', hasta: '2026-11-28', busqueda: 'conciliacion',
   }), [fin])
+})
+
+test('el historial combina producto, usuario y presentación además de filtros de texto', () => {
+  const coincide = {
+    producto_id: 7,
+    presentacion_id: 3,
+    usuario: 'Ana López',
+    folio: 'ENT-100',
+    referencia: 'Compra semanal',
+  }
+  const movimientos = [
+    coincide,
+    { ...coincide, producto_id: 8 },
+    { ...coincide, presentacion_id: 4 },
+    { ...coincide, usuario: 'Luis' },
+  ]
+
+  assert.deepEqual(filtrarMovimientos(movimientos, {
+    productoId: '7',
+    usuario: 'ana lópez',
+    presentacionId: 3,
+    busqueda: 'compra',
+  }), [coincide])
+})
+
+test('el filtro de auditorías combina usuario, operación y fechas inclusivas', () => {
+  const registro = { usuario: 12, operacion: 'ajuste', fecha: '2026-12-01T22:30:00Z' }
+  const auditorias = [
+    registro,
+    { ...registro, operacion: 'entrada' },
+    { ...registro, usuario: 13 },
+    { ...registro, fecha: '2026-12-02T00:00:00Z' },
+  ]
+
+  assert.deepEqual(filtrarAuditorias(auditorias, {
+    usuario: '12',
+    operacion: 'ajuste',
+    desde: '2026-12-01',
+    hasta: '2026-12-01',
+  }), [registro])
+})
+
+test('el reporte conserva unidades distintas y alinea indicadores con filas filtradas', () => {
+  const reporte = {
+    cantidades_por_producto: [
+      { producto_id: 1, unidad_id: 2, tipo: 'entrada', movimientos: 2, cantidad_base: '8.00' },
+      { producto_id: 1, unidad_id: 3, tipo: 'salida', movimientos: 1, cantidad_base: '2.00' },
+      { producto_id: 2, unidad_id: 3, tipo: 'ajuste', movimientos: 1, cantidad_base: '-1.00' },
+    ],
+    existencias: [
+      { id: 1, activo: true },
+      { id: 2, activo: true },
+      { id: 3, activo: false },
+    ],
+    productos_en_minimo: [1, 3],
+  }
+
+  const resumen = resumirReporteInventario(reporte, { productoId: '1' })
+  assert.deepEqual(resumen.movimientos, { entradas: 2, salidas: 1, ajustes: 0, total: 3 })
+  assert.deepEqual(resumen.cantidades.map((item) => item.unidad_id), [2, 3])
+  assert.deepEqual(resumen.productos.map((item) => item.id), [1])
+  assert.deepEqual(resumen.productosEnMinimo.map((item) => item.id), [1])
 })

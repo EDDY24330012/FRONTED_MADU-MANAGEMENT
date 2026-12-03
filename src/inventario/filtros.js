@@ -31,12 +31,15 @@ export function filtrarProductos(
 
 export function filtrarMovimientos(
   movimientos,
-  { busqueda = '', tipo, desde, hasta } = {},
+  { busqueda = '', tipo, desde, hasta, productoId, presentacionId, usuario: usuarioFiltro } = {},
 ) {
   const termino = normalizar(busqueda)
 
   return movimientos.filter((movimiento) => {
     if (tipo && movimiento.tipo !== tipo) return false
+    if (productoId && String(movimiento.producto_id) !== String(productoId)) return false
+    if (presentacionId && String(movimiento.presentacion_id) !== String(presentacionId)) return false
+    if (usuarioFiltro && normalizar(movimiento.usuario) !== normalizar(usuarioFiltro)) return false
 
     const fecha = movimiento.fecha?.slice(0, 10)
     if (desde && (!fecha || fecha < desde)) return false
@@ -44,5 +47,18 @@ export function filtrarMovimientos(
 
     const { folio, producto, usuario, motivo, referencia } = movimiento
     return coincide(termino, [folio, producto, usuario, motivo, referencia])
+  })
+}
+
+export function filtrarAuditorias(auditorias, { usuario = '', operacion = '', desde = '', hasta = '' } = {}) {
+  const usuarioBuscado = normalizar(usuario)
+  return auditorias.filter((auditoria) => {
+    if (usuarioBuscado && !normalizar(auditoria.usuario_nombre ?? auditoria.usuario).includes(usuarioBuscado)) return false
+    if (operacion && auditoria.operacion !== operacion) return false
+
+    const fecha = auditoria.fecha?.slice(0, 10)
+    if (desde && (!fecha || fecha < desde)) return false
+    if (hasta && (!fecha || fecha > hasta)) return false
+    return true
   })
 }
