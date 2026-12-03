@@ -368,6 +368,11 @@
   color: #b13d34;
 }
 
+.text-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
 .icon-action {
   color: #607080;
   display: inline-flex;

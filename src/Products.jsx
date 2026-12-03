@@ -98,6 +98,26 @@ export default function ProductManagement({ api, onUnauthorized, rol }) {
     }
   }
 
+  async function activar(producto) {
+    if (!window.confirm(`¿Activar ${producto.nombre}?`)) return
+
+    setError('')
+    try {
+      await api.productos.actualizar(producto.id, {
+        nombre: producto.nombre,
+        coding: producto.coding,
+        descripcion: producto.descripcion ?? null,
+        categoria: Number(producto.categoria_id),
+        unidad: Number(producto.unidad_id),
+        stock_min: Number(producto.stock_min ?? 0),
+        activo: true,
+      })
+      await cargar()
+    } catch (requestError) {
+      reportarError(requestError, onUnauthorized, setError)
+    }
+  }
+
   const productosFiltrados = productos.filter((producto) => {
     const coincide = `${producto.nombre} ${producto.coding}`.toLocaleLowerCase().includes(busqueda.toLocaleLowerCase())
     const bajoMinimo = producto.activo && Number(producto.saldo_actual) <= Number(producto.stock_min ?? 0)
@@ -148,15 +168,22 @@ export default function ProductManagement({ api, onUnauthorized, rol }) {
               <thead><tr><th>Producto</th><th>Categoría</th><th>Existencia</th><th>Mínimo</th><th>Estado</th>{esAdmin && <th>Acciones</th>}</tr></thead>
               <tbody>
                 {productosFiltrados.map((producto) => {
-                  const bajoMinimo = producto.activo && Number(producto.saldo_actual) <= Number(producto.stock_min ?? 0)
+                  const estaActivo = producto.activo === true || producto.activo === 1 || producto.activo === '1' || producto.activo === 'true'
+                  const bajoMinimo = estaActivo && Number(producto.saldo_actual) <= Number(producto.stock_min ?? 0)
                   return (
                     <tr key={producto.id}>
                       <td><strong>{producto.nombre}</strong><small>{producto.coding}</small></td>
                       <td>{producto.categoria}</td>
                       <td>{saldo(producto.saldo_actual)} {producto.unidad}</td>
                       <td>{saldo(producto.stock_min)} {producto.unidad}</td>
-                      <td><span className={`status-pill ${!producto.activo ? 'inactivo' : bajoMinimo ? 'bajo' : 'activo'}`}>{!producto.activo ? 'Inactivo' : bajoMinimo ? 'Bajo mínimo' : 'Normal'}</span></td>
-                      {esAdmin && <td className="row-actions"><button className="text-button" onClick={() => iniciarEdicion(producto)} type="button">Editar</button><button className="text-button danger" onClick={() => desactivar(producto)} type="button">Desactivar</button></td>}
+                      <td><span className={`status-pill ${!estaActivo ? 'inactivo' : bajoMinimo ? 'bajo' : 'activo'}`}>{!estaActivo ? 'Inactivo' : bajoMinimo ? 'Bajo mínimo' : 'Normal'}</span></td>
+                      {esAdmin && (
+                        <td className="row-actions">
+                          <button className="text-button" onClick={() => iniciarEdicion(producto)} type="button">Editar</button>
+                          <button className="text-button" disabled={estaActivo} onClick={() => activar(producto)} type="button">Activar</button>
+                          <button className="text-button danger" disabled={!estaActivo} onClick={() => desactivar(producto)} type="button">Desactivar</button>
+                        </td>
+                      )}
                     </tr>
                   )
                 })}
