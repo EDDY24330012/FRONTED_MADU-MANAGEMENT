@@ -50,6 +50,14 @@ function RequireSession({ session }) {
   return <Outlet />
 }
 
+function RequireAdmin({ session }) {
+  if (session?.rol !== 'administrador') {
+    return <Navigate to="/panel" replace />
+  }
+
+  return <Outlet />
+}
+
 function InventoryModule({ activeItem, title, viewProps, children }) {
   return (
     <ViewShell activeItem={activeItem} title={title} {...viewProps}>
@@ -74,7 +82,11 @@ function App() {
 
   const handleUnauthorized = useCallback((error) => {
     removeStoredSession()
-    setSessionError(error.message)
+    setSessionError(
+      error?.message && error.message !== 'Autenticación requerida.'
+        ? error.message
+        : 'Tu sesión expiró o fue revocada. Inicia sesión de nuevo.',
+    )
     setSession(null)
   }, [])
 
@@ -182,20 +194,20 @@ function App() {
             </InventoryModule>
           )}
         />
-        <Route
-          path="/usuarios"
-          element={(
-            <InventoryModule activeItem="Usuarios y permisos" title="Usuarios y permisos" viewProps={viewProps}>
-              <UserManagement {...apiProps} />
-            </InventoryModule>
-          )}
-        />
-        <Route
-          path="/usuarios/nuevo"
-          element={session?.rol === 'administrador'
-            ? <RegistroUsuario token={session.token} onClose={() => navigate('/usuarios')} />
-            : <Navigate to="/usuarios" replace />}
-        />
+        <Route element={<RequireAdmin session={session} />}>
+          <Route
+            path="/usuarios"
+            element={(
+              <InventoryModule activeItem="Usuarios y permisos" title="Usuarios y permisos" viewProps={viewProps}>
+                <UserManagement {...apiProps} />
+              </InventoryModule>
+            )}
+          />
+          <Route
+            path="/usuarios/nuevo"
+            element={<RegistroUsuario token={session.token} onClose={() => navigate('/usuarios')} />}
+          />
+        </Route>
         <Route
           path="/reportes"
           element={(
@@ -204,7 +216,7 @@ function App() {
             </InventoryModule>
           )}
         />
-        <Route path="/configuracion" element={<SettingsView {...viewProps} token={session?.token} onMfaEnabled={clearSession} />} />
+        <Route path="/configuracion" element={<SettingsView {...viewProps} token={session?.token} onMfaEnabled={clearSession} onUnauthorized={handleUnauthorized} />} />
         <Route path="*" element={<Navigate to="/movimientos" replace />} />
       </Route>
     </Routes>

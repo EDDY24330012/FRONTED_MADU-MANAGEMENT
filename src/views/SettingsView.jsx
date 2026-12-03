@@ -2,7 +2,7 @@ import MfaSettings from '../components/MfaSettings.jsx'
 import RecoverySettings from '../components/RecoverySettings.jsx'
 import ViewShell from './ViewShell.jsx'
 
-export default function SettingsView({ token, onMfaEnabled, ...shellProps }) {
+export default function SettingsView({ token, onMfaEnabled, onUnauthorized, ...shellProps }) {
   return (
     <ViewShell activeItem="Configuración" title="Configuración" {...shellProps}>
       <section className="management-page">
@@ -13,8 +13,8 @@ export default function SettingsView({ token, onMfaEnabled, ...shellProps }) {
             <p>Administra la verificación en dos pasos y la recuperación de contraseña.</p>
           </div>
         </header>
-        <MfaSettings token={token} onEnabled={onMfaEnabled} />
-        <RecoverySettings token={token} />
+        <MfaSettings token={token} onEnabled={onMfaEnabled} onUnauthorized={onUnauthorized} />
+        <RecoverySettings token={token} onUnauthorized={onUnauthorized} />
       </section>
     </ViewShell>
   )
